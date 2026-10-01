@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" x-data="{ darkMode: false, sidebarOpen: true }" :class="{ 'dark': darkMode }">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="csrf-token" content="{{ csrf_token() }}">
+
+        <title>{{ config('app.name', 'Admin Dashboard') }}</title>
+
+        <!-- Fonts -->
+        <link rel="preconnect" href="https://fonts.bunny.net">
+        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
+
+        <!-- Scripts -->
+        @vite(['resources/css/app.css', 'resources/js/app.js'])
+    </head>
+    <body class="font-sans antialiased text-gray-900 dark:text-gray-100 bg-gray-100 dark:bg-gray-900 overflow-hidden">
+        <div class="flex h-screen w-full">
+            
+            <!-- Sidebar -->
+            <livewire:layout.sidebar />
+
+            <!-- Main Content Area -->
+            <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+                <!-- Topbar -->
+                <livewire:layout.topbar />
+
+                <!-- Page Content -->
+                <main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+                    @if (isset($header))
+                        <header class="bg-white dark:bg-gray-800 shadow mb-6 rounded-lg">
+                            <div class="py-4 px-4 sm:px-6 lg:px-8">
+                                {{ $header }}
+                            </div>
+                        </header>
+                    @endif
+
+                    {{ $slot }}
+                </main>
+            </div>
+        </div>
+    </body>
+</html>
