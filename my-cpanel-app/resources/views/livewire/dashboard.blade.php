@@ -1,4 +1,40 @@
-<x-app-layout>
+<?php
+
+use Livewire\Volt\Component;
+use App\Models\Order;
+use App\Models\Product;
+
+new class extends Component {
+    public $stats = [];
+    public $recentOrders = [];
+    public $lowStockProducts = [];
+    public $chartData = [];
+
+    public function mount()
+    {
+        $this->stats = [
+            'revenue' => Order::where('status', '!=', 'cancelled')->sum('total'),
+            'orders' => Order::count(),
+            'pending_verify' => Order::where('payment_status', 'pending_verification')->count(),
+            'low_stock' => Product::where('stock', '<', 10)->count(),
+        ];
+
+        $this->recentOrders = Order::with('customer')->latest()->take(5)->get();
+        
+        $this->lowStockProducts = Product::where('stock', '<', 10)->orderBy('stock', 'asc')->take(5)->get();
+
+        // Very basic chart data for the last 7 days
+        $chartData = [];
+        for ($i = 6; $i >= 0; $i--) {
+            $date = now()->subDays($i)->format('Y-m-d');
+            $chartData['labels'][] = now()->subDays($i)->format('M d');
+            $chartData['data'][] = Order::whereDate('created_at', $date)->where('status', '!=', 'cancelled')->sum('total');
+        }
+        $this->chartData = $chartData;
+    }
+};
+?>
+<div>
     <x-slot name="header">
         <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
             {{ __('Dashboard Overview') }}
@@ -16,7 +52,7 @@
                 </div>
                 <div class="ml-4">
                     <p class="mb-2 text-sm font-medium text-gray-600 dark:text-gray-400">Total Revenue</p>
-                    <p class="text-lg font-semibold text-gray-700 dark:text-gray-200">Rs. 450,000</p>
+                    <p class="text-lg font-semibold text-gray-700 dark:text-gray-200">Rs. {{ number_format($stats['revenue']) }}</p>
                 </div>
             </div>
         </div>
@@ -30,7 +66,7 @@
                 </div>
                 <div class="ml-4">
                     <p class="mb-2 text-sm font-medium text-gray-600 dark:text-gray-400">Orders</p>
-                    <p class="text-lg font-semibold text-gray-700 dark:text-gray-200">124</p>
+                    <p class="text-lg font-semibold text-gray-700 dark:text-gray-200">{{ number_format($stats['orders']) }}</p>
                 </div>
             </div>
         </div>
@@ -44,7 +80,7 @@
                 </div>
                 <div class="ml-4">
                     <p class="mb-2 text-sm font-medium text-gray-600 dark:text-gray-400">Pending Verify</p>
-                    <p class="text-lg font-semibold text-gray-700 dark:text-gray-200">12</p>
+                    <p class="text-lg font-semibold text-gray-700 dark:text-gray-200">{{ number_format($stats['pending_verify']) }}</p>
                 </div>
             </div>
         </div>
@@ -58,7 +94,7 @@
                 </div>
                 <div class="ml-4">
                     <p class="mb-2 text-sm font-medium text-gray-600 dark:text-gray-400">Low Stock Items</p>
-                    <p class="text-lg font-semibold text-gray-700 dark:text-gray-200">5</p>
+                    <p class="text-lg font-semibold text-gray-700 dark:text-gray-200">{{ number_format($stats['low_stock']) }}</p>
                 </div>
             </div>
         </div>
@@ -68,7 +104,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
         <!-- Sales Chart -->
         <div class="lg:col-span-2 bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-            <h3 class="text-lg font-semibold text-gray-800 dark:text-white mb-4">Sales Overview</h3>
+            <h3 class="text-lg font-semibold text-gray-800 dark:text-white mb-4">Sales Overview (Last 7 Days)</h3>
             <div class="relative h-72 w-full">
                 <canvas id="salesChart"></canvas>
             </div>
@@ -81,20 +117,17 @@
                 <span class="text-sm text-red-500 bg-red-100 dark:bg-red-900/30 px-2 py-1 rounded">Urgent</span>
             </h3>
             <ul class="space-y-4">
-                <li class="flex justify-between items-center pb-2 border-b border-gray-200 dark:border-gray-700">
-                    <div>
-                        <p class="text-sm font-medium text-gray-800 dark:text-white">Lawn Unstitched Suit - Green</p>
-                        <p class="text-xs text-gray-500 dark:text-gray-400">SKU: LWN-001</p>
-                    </div>
-                    <span class="text-sm font-semibold text-red-500">2 left</span>
-                </li>
-                <li class="flex justify-between items-center pb-2 border-b border-gray-200 dark:border-gray-700">
-                    <div>
-                        <p class="text-sm font-medium text-gray-800 dark:text-white">Chiffon Dupatta - Red</p>
-                        <p class="text-xs text-gray-500 dark:text-gray-400">SKU: CHF-042</p>
-                    </div>
-                    <span class="text-sm font-semibold text-red-500">0 left</span>
-                </li>
+                @forelse($lowStockProducts as $product)
+                    <li class="flex justify-between items-center pb-2 border-b border-gray-200 dark:border-gray-700">
+                        <div>
+                            <p class="text-sm font-medium text-gray-800 dark:text-white">{{ $product->name }}</p>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">SKU: {{ $product->sku }}</p>
+                        </div>
+                        <span class="text-sm font-semibold text-red-500">{{ $product->stock }} left</span>
+                    </li>
+                @empty
+                    <li class="text-sm text-gray-500">No low stock items.</li>
+                @endforelse
             </ul>
         </div>
     </div>
@@ -103,7 +136,7 @@
     <div class="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
         <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
             <h3 class="text-lg font-semibold text-gray-800 dark:text-white">Recent Orders</h3>
-            <a href="#" class="text-sm text-indigo-600 dark:text-indigo-400 hover:underline">View All</a>
+            <a href="{{ route('orders.index') }}" class="text-sm text-indigo-600 dark:text-indigo-400 hover:underline">View All</a>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
@@ -117,20 +150,19 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <tr class="bg-white border-b dark:bg-gray-800 dark:border-gray-700">
-                        <td class="px-6 py-4 font-medium text-gray-900 dark:text-white">#ORD-1045</td>
-                        <td class="px-6 py-4">Ali Khan</td>
-                        <td class="px-6 py-4">4,500</td>
-                        <td class="px-6 py-4"><span class="px-2 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xs font-semibold">Pending Verification</span></td>
-                        <td class="px-6 py-4"><span class="px-2 py-1 bg-gray-100 text-gray-800 rounded-full text-xs font-semibold">Pending</span></td>
-                    </tr>
-                    <tr class="bg-white border-b dark:bg-gray-800 dark:border-gray-700">
-                        <td class="px-6 py-4 font-medium text-gray-900 dark:text-white">#ORD-1044</td>
-                        <td class="px-6 py-4">Sara Ahmed</td>
-                        <td class="px-6 py-4">8,200</td>
-                        <td class="px-6 py-4"><span class="px-2 py-1 bg-gray-100 text-gray-800 rounded-full text-xs font-semibold">COD</span></td>
-                        <td class="px-6 py-4"><span class="px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-semibold">Confirmed</span></td>
-                    </tr>
+                    @forelse($recentOrders as $order)
+                        <tr class="bg-white border-b dark:bg-gray-800 dark:border-gray-700">
+                            <td class="px-6 py-4 font-medium text-gray-900 dark:text-white"><a href="{{ route('orders.show', $order->id) }}">#{{ $order->order_number }}</a></td>
+                            <td class="px-6 py-4">{{ $order->customer->name }}</td>
+                            <td class="px-6 py-4">{{ number_format($order->total) }}</td>
+                            <td class="px-6 py-4"><span class="px-2 py-1 rounded text-xs font-semibold {{ $order->payment_status === 'verified' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800' }}">{{ strtoupper(str_replace('_', ' ', $order->payment_status)) }}</span></td>
+                            <td class="px-6 py-4"><span class="px-2 py-1 rounded text-xs font-semibold bg-indigo-100 text-indigo-800">{{ strtoupper($order->status) }}</span></td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5" class="px-6 py-4 text-center text-gray-500">No recent orders.</td>
+                        </tr>
+                    @endforelse
                 </tbody>
             </table>
         </div>
@@ -147,13 +179,16 @@
             Chart.defaults.color = isDark ? '#9ca3af' : '#6b7280';
             Chart.defaults.scale.grid.color = isDark ? '#374151' : '#e5e7eb';
 
+            const chartLabels = {!! json_encode($chartData['labels'] ?? []) !!};
+            const chartValues = {!! json_encode($chartData['data'] ?? []) !!};
+
             new Chart(ctx, {
                 type: 'line',
                 data: {
-                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul'],
+                    labels: chartLabels.length ? chartLabels : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul'],
                     datasets: [{
                         label: 'Sales (PKR)',
-                        data: [65000, 59000, 80000, 81000, 56000, 55000, 90000],
+                        data: chartValues.length ? chartValues : [0, 0, 0, 0, 0, 0, 0],
                         borderColor: '#6366f1',
                         backgroundColor: 'rgba(99, 102, 241, 0.1)',
                         borderWidth: 2,
@@ -178,4 +213,4 @@
             });
         });
     </script>
-</x-app-layout>
+</div>

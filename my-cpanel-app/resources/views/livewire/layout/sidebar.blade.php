@@ -23,16 +23,19 @@ new class extends Component {};
             <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Sales</p>
         </div>
         <a href="{{ route('orders.index') }}" class="block px-4 py-2 rounded-md hover:bg-gray-700 {{ request()->routeIs('orders.*') ? 'bg-gray-700' : '' }}">Orders</a>
-        <a href="#" class="block px-4 py-2 rounded-md hover:bg-gray-700 relative">
+        <a href="{{ route('orders.index', ['payment_status' => 'pending_verification']) }}" class="block px-4 py-2 rounded-md hover:bg-gray-700 relative {{ request('payment_status') == 'pending_verification' ? 'bg-gray-700' : '' }}">
             Payment Verifications
-            <span class="absolute right-2 top-2 bg-red-500 text-xs rounded-full px-2 py-0.5">3</span>
+            @php $pendingVerifications = \App\Models\Order::where('payment_status', 'pending_verification')->count(); @endphp
+            @if($pendingVerifications > 0)
+                <span class="absolute right-2 top-2 bg-red-500 text-xs rounded-full px-2 py-0.5">{{ $pendingVerifications }}</span>
+            @endif
         </a>
         <a href="{{ route('customers.index') }}" class="block px-4 py-2 rounded-md hover:bg-gray-700 {{ request()->routeIs('customers.*') ? 'bg-gray-700' : '' }}">Customers</a>
         
         <div class="pt-4 pb-2">
             <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Settings</p>
         </div>
-        <a href="#" class="block px-4 py-2 rounded-md hover:bg-gray-700">Admins & Roles</a>
-        <a href="#" class="block px-4 py-2 rounded-md hover:bg-gray-700">Settings</a>
+        <a href="{{ route('profile') }}" class="block px-4 py-2 rounded-md hover:bg-gray-700">Admins & Roles</a>
+        <a href="{{ route('profile') }}" class="block px-4 py-2 rounded-md hover:bg-gray-700">Settings</a>
     </nav>
 </div>
