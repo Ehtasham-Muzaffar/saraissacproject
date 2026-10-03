@@ -29,7 +29,7 @@ Route::prefix('/')->name('store.')->group(function () {
         $query = \App\Models\Product::where('is_active', true)->with('media');
 
         $activeCategory = null;
-        if ($request->has('category')) {
+        if ($request->filled('category')) {
             $category = \App\Models\Category::where('slug', $request->category)->first();
             if ($category) {
                 $query->where('category_id', $category->id);
@@ -37,9 +37,57 @@ Route::prefix('/')->name('store.')->group(function () {
             }
         }
 
-        $products = $query->latest()->paginate(12);
+        if ($request->filled('price')) {
+            switch ($request->price) {
+                case 'under_10k':
+                    $query->where(function($q) {
+                        $q->where('sale_price', '<', 10000)->whereNotNull('sale_price')->orWhere(function($q2) {
+                            $q2->whereNull('sale_price')->where('price', '<', 10000);
+                        });
+                    });
+                    break;
+                case '10k_25k':
+                    $query->where(function($q) {
+                        $q->whereBetween('sale_price', [10000, 25000])->whereNotNull('sale_price')->orWhere(function($q2) {
+                            $q2->whereNull('sale_price')->whereBetween('price', [10000, 25000]);
+                        });
+                    });
+                    break;
+                case 'over_25k':
+                    $query->where(function($q) {
+                        $q->where('sale_price', '>', 25000)->whereNotNull('sale_price')->orWhere(function($q2) {
+                            $q2->whereNull('sale_price')->where('price', '>', 25000);
+                        });
+                    });
+                    break;
+            }
+        }
 
-        return view('store.shop', compact('products', 'activeCategory'));
+        if ($request->filled('sort')) {
+            if ($request->sort == 'price_asc') {
+                $query->orderByRaw('COALESCE(sale_price, price) ASC');
+            } elseif ($request->sort == 'price_desc') {
+                $query->orderByRaw('COALESCE(sale_price, price) DESC');
+            } elseif ($request->sort == 'popular') {
+                // Dummy popular sort (could use sales count if exists)
+                $query->inRandomOrder();
+            } else {
+                $query->latest();
+            }
+        } else {
+            $query->latest();
+        }
+
+        $products = $query->paginate(12)->withQueryString();
+
+        // Get category counts
+        $clothesCategory = \App\Models\Category::where('slug', 'clothes')->first();
+        $jewelryCategory = \App\Models\Category::where('slug', 'jewelry')->first();
+        $clothesCount = $clothesCategory ? \App\Models\Product::where('category_id', $clothesCategory->id)->where('is_active', true)->count() : 0;
+        $jewelryCount = $jewelryCategory ? \App\Models\Product::where('category_id', $jewelryCategory->id)->where('is_active', true)->count() : 0;
+        $allCount = \App\Models\Product::where('is_active', true)->count();
+
+        return view('store.shop', compact('products', 'activeCategory', 'clothesCount', 'jewelryCount', 'allCount'));
     })->name('shop');
     Route::get('/shop/{slug}', function ($slug) {
         $product = \App\Models\Product::where('slug', $slug)->with('media', 'category')->firstOrFail();
@@ -47,8 +95,13 @@ Route::prefix('/')->name('store.')->group(function () {
     })->name('product');
 
     // Cart & Checkout
-    Route::view('/cart', 'store.cart')->name('cart');
-    Route::view('/checkout', 'store.checkout')->name('checkout');
+    Route::get('/cart', [\App\Http\Controllers\Store\CartController::class, 'index'])->name('cart');
+    Route::post('/cart/add/{product}', [\App\Http\Controllers\Store\CartController::class, 'add'])->name('cart.add');
+    Route::post('/cart/update', [\App\Http\Controllers\Store\CartController::class, 'update'])->name('cart.update');
+    Route::post('/cart/remove', [\App\Http\Controllers\Store\CartController::class, 'remove'])->name('cart.remove');
+
+    Route::get('/checkout', [\App\Http\Controllers\Store\CheckoutController::class, 'index'])->name('checkout');
+    Route::post('/checkout', [\App\Http\Controllers\Store\CheckoutController::class, 'store'])->name('checkout.store');
 
     // My Orders (auth optional — gate inside the view)
     Route::view('/my-orders', 'store.orders')->name('orders');

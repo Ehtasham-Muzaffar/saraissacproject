@@ -3,7 +3,7 @@
       x-data="{
           mobileMenuOpen: false,
           searchOpen: false,
-          cartCount: 2,
+          cartCount: {{ count(session('cart', [])) }},
           shopDropdownOpen: false,
           sideCartOpen: false
       }">
@@ -265,6 +265,11 @@
             50%       { box-shadow: 0 0 0 12px rgba(212,175,55,0); }
         }
         .cta-pulse:hover { animation: ctaPulse 1.8s ease-in-out 3; }
+        /* Animations */
+        @keyframes shine {
+            100% { left: 125%; }
+        }
+        .animate-shine { animation: shine 1.5s infinite; }
     </style>
 
     {{ $head ?? '' }}
