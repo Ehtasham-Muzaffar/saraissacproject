@@ -12,8 +12,13 @@
     <meta name="robots" content="index, follow">
     <meta property="og:title" content="{{ $title ?? config('app.name') }}">
     <meta property="og:description" content="{{ $metaDescription ?? 'Premium Clothing & Exquisite Jewelry — Designed for Elegance.' }}">
-    <meta property="og:type" content="website">
     <link rel="canonical" href="{{ url()->current() }}">
+
+    {{-- Favicons --}}
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+    <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
+    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
+    <link rel="apple-touch-icon" href="{{ asset('favicon.png') }}">
 
     {{-- Google Fonts --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -115,7 +120,7 @@
     @include('partials.store-footer')
 
     {{-- Floating WhatsApp Button --}}
-    <a href="https://wa.me/923001234567?text=Hello!%20I%20found%20your%20store%20and%20I%27d%20like%20to%20inquire%20about%20your%20products."
+    <a href="https://wa.me/{{ \App\Models\Setting::get('contact_whatsapp', '923117263637') }}?text=Hello!%20I%20found%20your%20store%20and%20I%27d%20like%20to%20inquire%20about%20your%20products."
        target="_blank"
        rel="noopener noreferrer"
        id="whatsapp-float"

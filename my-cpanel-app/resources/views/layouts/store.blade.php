@@ -21,8 +21,13 @@
     <meta property="og:title" content="@yield('title', $title ?? config('app.name'))">
     <meta property="og:description" content="{{ $metaDescription ?? 'Premium Pakistani Clothing & Exquisite Jewelry — Designed for Elegance.' }}">
     <meta property="og:type" content="website">
-    <meta property="og:image" content="{{ asset('images/hero-banner-emerald.png') }}">
     <link rel="canonical" href="{{ url()->current() }}">
+
+    {{-- Favicons --}}
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+    <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
+    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
+    <link rel="apple-touch-icon" href="{{ asset('favicon.png') }}">
 
     {{-- Google Fonts: Cinzel (display), Playfair Display (headings), Inter (body) --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -289,7 +294,7 @@
     {{-- ════════════════════════════════ --}}
     {{-- FLOATING WHATSAPP FAB BUTTON    --}}
     {{-- ════════════════════════════════ --}}
-    <a href="https://wa.me/923001234567?text=Hello!%20I%20found%20your%20store%20and%20I%27d%20like%20to%20inquire%20about%20a%20product."
+    <a href="https://wa.me/{{ \App\Models\Setting::get('contact_whatsapp', '923117263637') }}?text=Hello!%20I%20found%20your%20store%20and%20I%27d%20like%20to%20inquire%20about%20a%20product."
        target="_blank"
        rel="noopener noreferrer"
        id="whatsapp-fab"

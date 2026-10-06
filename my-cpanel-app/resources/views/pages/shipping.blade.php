@@ -1,5 +1,5 @@
 @extends('layouts.store')
-@section('title', 'Shipping Information — Design by Meenu')
+@section('title', 'Shipping Information — ' . \App\Models\Setting::get('site_title', 'Sara & Issac'))
 @section('content')
 
 <section class="relative py-20 overflow-hidden" aria-labelledby="hero-heading">
@@ -62,11 +62,11 @@
                     <div class="flex-1 space-y-5 font-body text-white/90">
                         <div class="flex items-start">
                             <svg class="w-6 h-6 mr-4 flex-shrink-0 mt-0.5" style="color: var(--c-gold);" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                            <p class="text-base leading-relaxed">Rs. 250 delivery charges apply to orders below Rs. 5,000.</p>
+                            <p class="text-base leading-relaxed">Rs. {{ number_format(\App\Models\Setting::get('shipping_flat_fee', 250)) }} delivery charges apply to orders below Rs. {{ number_format(\App\Models\Setting::get('free_shipping_threshold', 5000)) }}.</p>
                         </div>
                         <div class="flex items-start">
                             <svg class="w-6 h-6 mr-4 flex-shrink-0 mt-0.5" style="color: var(--c-gold);" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                            <p class="text-base leading-relaxed"><strong>FREE DELIVERY</strong> is available on orders of Rs. 5,000 or above within Pakistan.</p>
+                            <p class="text-base leading-relaxed"><strong>FREE DELIVERY</strong> is available on orders of Rs. {{ number_format(\App\Models\Setting::get('free_shipping_threshold', 5000)) }} or above within Pakistan.</p>
                         </div>
                     </div>
                     <div class="w-full md:w-auto bg-white/10 rounded-2xl p-8 backdrop-blur-md border border-white/20 text-center shadow-lg min-w-[240px]">

@@ -4,11 +4,12 @@
     $productName = $product->name ?? 'Ethereal Silk Ensemble';
     
     // 200-word SEO Optimized Description highlighting fabric, comfort, and design
-    $productDesc = $product->description ?: 'Elevate your wardrobe with our latest masterpiece from Design by Meenu. This premium garment embodies the perfect harmony between luxurious comfort and modern 2026 aesthetics. Crafted from the finest, ethically sourced silk, the fabric drapes flawlessly over the silhouette, providing a breathable, skin-friendly experience that lasts from morning meetings to evening galas. 
+    $brandName = \App\Models\Setting::get('site_title', 'Sara & Issac');
+    $productDesc = $product->description ?: 'Elevate your wardrobe with our latest masterpiece from ' . $brandName . '. This premium garment embodies the perfect harmony between luxurious comfort and modern elegance. Crafted from the finest, ethically sourced fabric, it drapes flawlessly over the silhouette, providing a breathable, skin-friendly experience that lasts from morning meetings to evening galas. 
 
 Our design philosophy strictly adheres to ultra-minimalistic elegance. The sleek, unembellished lines create a striking profile, while the meticulous stitching guarantees exceptional durability. We believe that true luxury lies in the details. That is why every seam and hem is precisely finished to ensure a tailored fit that flatters every body type. 
 
-Whether you are seeking a refined look for a high-profile event or an effortlessly chic ensemble for a sophisticated weekend brunch, this piece delivers unparalleled versatility. The soft, airy texture keeps you perfectly comfortable, adapting to your body\'s natural movements. At Design by Meenu, we do not just create clothing; we curate confidence. Embrace a new standard of fashion where timeless quality meets contemporary, sleek design. Discover the luxury of feeling as beautiful as you look with this exclusive, high-end creation.';
+Whether you are seeking a refined look for a high-profile event or an effortlessly chic ensemble for a sophisticated weekend brunch, this piece delivers unparalleled versatility. The soft, airy texture keeps you perfectly comfortable, adapting to your body\'s natural movements. At ' . $brandName . ', we do not just create clothing; we curate confidence. Embrace a new standard of fashion where timeless quality meets contemporary, sleek design. Discover the luxury of feeling as beautiful as you look with this exclusive, high-end creation.';
     
     $productPrice = $product->sale_price ?: ($product->price ?? 12500);
     $images = isset($product) ? $product->getMedia('images')->map(fn($m) => $m->getUrl())->toArray() : [];
@@ -16,9 +17,9 @@ Whether you are seeking a refined look for a high-profile event or an effortless
     $mainImage = $images[0];
 @endphp
 
-{{-- SEO Title (Under 60 Chars) & Meta Description (Under 155 Chars) --}}
-@section('title', $productName . ' | Design by Meenu')
-@section('metaDescription', 'Shop the ' . $productName . ' by Design by Meenu. Experience ultimate comfort and modern elegance with our premium silk collection. Order today.')
+{{-- SEO Title & Meta Description --}}
+@section('title', $productName . ' — ' . \App\Models\Setting::get('site_title', 'Sara & Issac'))
+@section('metaDescription', 'Shop the ' . $productName . ' by ' . \App\Models\Setting::get('site_title', 'Sara & Issac') . '. Experience luxury pret and modern elegance. Order today.')
 
 @section('content')
 
@@ -37,7 +38,7 @@ Whether you are seeking a refined look for a high-profile event or an effortless
   "description": "{{ strip_tags($productDesc) }}",
   "brand": {
     "@@type": "Brand",
-    "name": "Design by Meenu"
+    "name": "{{ $brandName }}"
   },
   "offers": {
     "@@type": "Offer",
@@ -81,7 +82,7 @@ Whether you are seeking a refined look for a high-profile event or an effortless
                 <div class="relative w-full h-full bg-[#F7F7F7] overflow-hidden">
                     @foreach($images as $index => $img)
                         <img src="{{ $img }}" 
-                             alt="{{ $productName }} - Design by Meenu Premium Silk Collection" 
+                             alt="{{ $productName }} - {{ $brandName }} Collection" 
                              class="absolute inset-0 w-full h-full object-cover object-top transition-opacity duration-700 ease-in-out"
                              :class="activeImage === {{ $index }} ? 'opacity-100 z-10' : 'opacity-0 z-0'">
                     @endforeach
@@ -171,7 +172,7 @@ Whether you are seeking a refined look for a high-profile event or an effortless
                         Add to Cart
                     </button>
                     
-                    <a href="https://wa.me/923001234567?text=Hello! I'd like to order: {{ $productName }}" 
+                    <a href="https://wa.me/{{ \App\Models\Setting::get('contact_whatsapp', '923117263637') }}?text=Hello! I'd like to order: {{ $productName }}" 
                        target="_blank"
                        class="w-full py-4 rounded-xl flex items-center justify-center gap-3 text-sm font-bold uppercase tracking-wide transition-all shadow-md hover:scale-105"
                        style="background: #25D366; color: white;">

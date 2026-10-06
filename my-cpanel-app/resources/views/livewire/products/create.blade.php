@@ -135,23 +135,37 @@ new class extends Component {
                             </div>
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Description (Tiptap Placeholder)</label>
-                            <textarea wire:model="description" rows="5" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"></textarea>
+                            <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">Product Description & Details</label>
+                            <textarea wire:model="description" rows="5" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white" placeholder="Describe fabric, embroidery, craftsmanship, cut and fit..."></textarea>
                         </div>
                     </div>
                 </div>
 
-                <!-- Media -->
-                <div class="bg-white dark:bg-gray-800 shadow rounded-lg p-6">
-                    <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100 mb-4">Media (FilePond Placeholder)</h3>
+                <!-- Product Media Gallery -->
+                <div class="bg-white dark:bg-gray-800 shadow rounded-lg p-6 space-y-3">
+                    <div>
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-0.5">Product Media Gallery</h3>
+                        <p class="text-xs text-gray-500">Upload one or multiple photos to showcase your piece from different angles.</p>
+                    </div>
                     <div>
                         <input type="file" wire:model="images" multiple class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 dark:text-gray-300">
+                        <p class="text-[11px] text-gray-400 mt-1">Select multiple images (JPG, PNG, WebP up to 2MB each).</p>
                         @error('images.*') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
+                        
+                        <div wire:loading wire:target="images" class="text-xs text-indigo-600 font-semibold mt-2">
+                            Uploading and generating preview...
+                        </div>
+
                         @if ($images)
-                            <div class="flex gap-2 mt-2">
-                                @foreach ($images as $image)
-                                    <img src="{{ $image->temporaryUrl() }}" class="h-16 w-16 object-cover rounded border">
-                                @endforeach
+                            <div class="mt-3">
+                                <span class="text-xs font-semibold text-gray-600 dark:text-gray-400 block mb-1.5">Selected Photos:</span>
+                                <div class="grid grid-cols-4 sm:grid-cols-6 gap-2">
+                                    @foreach ($images as $image)
+                                        <div class="relative rounded-lg overflow-hidden border border-indigo-200 aspect-square">
+                                            <img src="{{ $image->temporaryUrl() }}" class="w-full h-full object-cover">
+                                        </div>
+                                    @endforeach
+                                </div>
                             </div>
                         @endif
                     </div>

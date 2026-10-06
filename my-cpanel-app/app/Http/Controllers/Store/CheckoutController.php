@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Setting;
 use App\Mail\OrderCreated;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +23,36 @@ class CheckoutController extends Controller
             return redirect()->route('store.shop')->with('error', 'Your cart is empty');
         }
 
-        return view('store.checkout', compact('cart'));
+        $settings = [
+            'cod_enabled' => Setting::get('cod_enabled', '1') == '1',
+            'cod_instructions' => Setting::get('cod_instructions', 'Pay cash upon delivery at your doorstep.'),
+            
+            'jazzcash_enabled' => Setting::get('jazzcash_enabled', '1') == '1',
+            'jazzcash_title' => Setting::get('jazzcash_title', 'Sara & Issac'),
+            'jazzcash_number' => Setting::get('jazzcash_number', '03117263637'),
+            'jazzcash_instructions' => Setting::get('jazzcash_instructions', 'Send payment to our JazzCash account and enter Transaction ID.'),
+            
+            'bank_enabled' => Setting::get('bank_enabled', '0') == '1',
+            'bank_name' => Setting::get('bank_name', 'Meezan Bank'),
+            'bank_account_title' => Setting::get('bank_account_title', 'Sara & Issac'),
+            'bank_account_number' => Setting::get('bank_account_number', ''),
+            'bank_iban' => Setting::get('bank_iban', ''),
+            'bank_instructions' => Setting::get('bank_instructions', ''),
+            
+            'easypaisa_enabled' => Setting::get('easypaisa_enabled', '0') == '1',
+            'easypaisa_title' => Setting::get('easypaisa_title', 'Sara & Issac'),
+            'easypaisa_number' => Setting::get('easypaisa_number', '03117263637'),
+            
+            'shipping_cost' => (float) Setting::get('shipping_cost', 250),
+            'free_shipping_enabled' => Setting::get('free_shipping_enabled', '1') == '1',
+            'free_shipping_threshold' => (float) Setting::get('free_shipping_threshold', 5000),
+            'delivery_timeframe' => Setting::get('delivery_timeframe', '3 - 5 Business Days'),
+            
+            'tax_enabled' => Setting::get('tax_enabled', '0') == '1',
+            'tax_percentage' => (float) Setting::get('tax_percentage', 0),
+        ];
+
+        return view('store.checkout', compact('cart', 'settings'));
     }
 
     public function store(Request $request)
@@ -33,6 +63,18 @@ class CheckoutController extends Controller
             return redirect()->route('store.shop');
         }
 
+        $codEnabled = Setting::get('cod_enabled', '1') == '1';
+        $jazzEnabled = Setting::get('jazzcash_enabled', '1') == '1';
+        $bankEnabled = Setting::get('bank_enabled', '0') == '1';
+        $easyEnabled = Setting::get('easypaisa_enabled', '0') == '1';
+
+        $allowedMethods = [];
+        if ($codEnabled) $allowedMethods[] = 'cod';
+        if ($jazzEnabled) $allowedMethods[] = 'jazzcash';
+        if ($bankEnabled) $allowedMethods[] = 'bank_transfer';
+        if ($easyEnabled) $allowedMethods[] = 'easypaisa';
+        if (empty($allowedMethods)) $allowedMethods[] = 'cod';
+
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255',
@@ -41,7 +83,9 @@ class CheckoutController extends Controller
             'address' => 'required|string',
             'city' => 'required|string|max:100',
             'province' => 'nullable|string|max:100',
-            'payment_method' => 'required|in:cod,bank_transfer',
+            'payment_method' => 'required|in:' . implode(',', $allowedMethods),
+            'transaction_id' => 'nullable|string|max:100',
+            'notes' => 'nullable|string|max:500',
         ]);
 
         try {
@@ -53,10 +97,10 @@ class CheckoutController extends Controller
                 [
                     'name' => $request->name,
                     'phone' => $request->phone,
-                    'whatsapp' => $request->whatsapp ?? $request->phone,
+                    'whatsapp' => $request->whatsapp ?: $request->phone,
                     'address' => $request->address,
                     'city' => $request->city,
-                    'province' => $request->province ?? '',
+                    'province' => $request->province ?: '',
                 ]
             );
 
@@ -65,31 +109,56 @@ class CheckoutController extends Controller
             foreach ($cart as $item) {
                 $subtotal += $item['price'] * $item['quantity'];
             }
-            $shipping_cost = $subtotal > 5000 ? 0 : 250;
-            $total = $subtotal + $shipping_cost;
 
-            // 3. Create Order
+            $shippingCost = (float) Setting::get('shipping_cost', 250);
+            $freeShipping = Setting::get('free_shipping_enabled', '1') == '1';
+            $threshold = (float) Setting::get('free_shipping_threshold', 5000);
+
+            if ($freeShipping && $subtotal >= $threshold) {
+                $actualShipping = 0;
+            } else {
+                $actualShipping = $shippingCost;
+            }
+
+            $taxCost = 0;
+            if (Setting::get('tax_enabled', '0') == '1') {
+                $taxRate = (float) Setting::get('tax_percentage', 0);
+                $taxCost = round(($subtotal * $taxRate) / 100);
+            }
+
+            $total = $subtotal + $actualShipping + $taxCost;
+
+            // 3. Payment status
+            $paymentStatus = match ($request->payment_method) {
+                'cod' => 'pending',
+                'jazzcash', 'easypaisa', 'bank_transfer' => 'pending_verification',
+                default => 'pending',
+            };
+
+            // 4. Create Order
             $order = Order::create([
                 'order_number' => 'ORD-' . strtoupper(Str::random(8)),
                 'customer_id' => $customer->id,
                 'status' => 'pending',
                 'payment_method' => $request->payment_method,
-                'payment_status' => 'pending',
+                'payment_status' => $paymentStatus,
+                'transaction_id' => $request->transaction_id ?: null,
                 'subtotal' => $subtotal,
-                'shipping_cost' => $shipping_cost,
+                'shipping_cost' => $actualShipping,
+                'discount' => 0,
                 'total' => $total,
                 'shipping_address' => $request->address,
                 'shipping_city' => $request->city,
-                'shipping_province' => $request->province ?? '',
-                'notes' => $request->notes ?? '',
+                'shipping_province' => $request->province ?: '',
+                'notes' => $request->notes ?: '',
             ]);
 
-            // 4. Create Order Items
+            // 5. Create Order Items
             foreach ($cart as $cartId => $item) {
                 OrderItem::create([
                     'order_id' => $order->id,
                     'product_id' => $item['product_id'],
-                    'name' => $item['name'] . ($item['size'] ? ' - Size: '.$item['size'] : '') . ($item['color'] ? ' - Color: '.$item['color'] : ''),
+                    'name' => $item['name'] . (!empty($item['size']) ? ' - Size: '.$item['size'] : '') . (!empty($item['color']) ? ' - Color: '.$item['color'] : ''),
                     'price' => $item['price'],
                     'quantity' => $item['quantity'],
                     'total' => $item['price'] * $item['quantity'],
@@ -98,37 +167,29 @@ class CheckoutController extends Controller
 
             DB::commit();
 
-            // 5. Clear Cart
+            // Clear cart
             session()->forget('cart');
 
-            // 6. Send Email (Fire and forget style for local/production, might need queue in prod)
+            // Send confirmation email if mail is configured
             try {
-                Mail::to($customer->email)->send(new OrderCreated($order));
+                if (filter_var($request->email, FILTER_VALIDATE_EMAIL)) {
+                    Mail::to($request->email)->send(new OrderCreated($order));
+                }
             } catch (\Exception $e) {
-                // Log error but don't fail order
-                \Log::error('Failed to send order email: ' . $e->getMessage());
+                \Log::warning('Order email could not be sent: ' . $e->getMessage());
             }
 
-            return redirect()->route('store.checkout.success', ['order' => $order->order_number])->with('success', 'Order placed successfully!');
+            return redirect()->route('checkout.success', ['order' => $order->id]);
 
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->withInput()->with('error', 'Something went wrong: ' . $e->getMessage());
+            return back()->with('error', 'Unable to complete order. Please try again: ' . $e->getMessage())->withInput();
         }
     }
 
     public function success(Request $request)
     {
-        $orderNumber = $request->query('order');
-        if (!$orderNumber) {
-            return redirect()->route('store.home');
-        }
-
-        $order = Order::where('order_number', $orderNumber)->first();
-        if (!$order) {
-            return redirect()->route('store.home');
-        }
-
+        $order = Order::with('items')->findOrFail($request->order);
         return view('store.checkout-success', compact('order'));
     }
 }

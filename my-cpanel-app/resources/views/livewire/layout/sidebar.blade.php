@@ -37,7 +37,7 @@ new class extends Component {};
         <div class="pt-4 pb-2">
             <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Settings</p>
         </div>
-        <a href="{{ route('profile') }}" class="block px-4 py-2 rounded-md hover:bg-gray-700">Admins & Roles</a>
-        <a href="{{ route('profile') }}" class="block px-4 py-2 rounded-md hover:bg-gray-700">Settings</a>
+        <a href="{{ route('profile') }}" class="block px-4 py-2 rounded-md hover:bg-gray-700 {{ request()->routeIs('profile') ? 'bg-gray-700' : '' }}">Admins & Roles</a>
+        <a href="{{ route('settings.index') }}" class="block px-4 py-2 rounded-md hover:bg-gray-700 {{ request()->routeIs('settings.*') ? 'bg-gray-700' : '' }}">Store Settings</a>
     </nav>
 </div>

@@ -1,5 +1,5 @@
 @extends('layouts.store')
-@section('title', 'Return & Exchange Policy — Design by Meenu')
+@section('title', 'Return & Exchange Policy — ' . \App\Models\Setting::get('site_title', 'Sara & Issac'))
 @section('content')
 
 <section class="relative py-20 overflow-hidden" aria-labelledby="hero-heading">
@@ -52,7 +52,7 @@
                     <h2 class="font-heading text-2xl font-bold text-gray-900 mb-5 group-hover:text-emerald-700 transition-colors">2. Damaged or Wrong Product</h2>
                     <div class="space-y-4 font-body text-gray-600 text-sm leading-relaxed">
                         <p>If you receive a damaged, defective, or incorrect item, please contact us within 3 days and send clear photos/videos of the product and packaging.</p>
-                        <p>If the issue is confirmed to be from our side, Design by Meenu will cover the applicable return/exchange delivery cost.</p>
+                        <p>If the issue is confirmed to be from our side, {{ \App\Models\Setting::get('site_title', 'Sara & Issac') }} will cover the applicable return/exchange delivery cost.</p>
                     </div>
                 </div>
 

@@ -66,19 +66,23 @@
             <span class="text-gray-500">Subtotal</span>
             <span class="font-bold text-gray-900">Rs. {{ number_format($subtotal) }}</span>
         </div>
+        @php
+            $isFreeShip = \App\Models\Setting::get('free_shipping_enabled', '1') == '1' && ($subtotal >= (float)\App\Models\Setting::get('free_shipping_threshold', 5000));
+            $shipCost = $isFreeShip ? 0 : (float)\App\Models\Setting::get('shipping_cost', 250);
+        @endphp
         <div class="flex justify-between text-sm mb-5">
             <span class="text-gray-500">Shipping</span>
-            @if($subtotal > 5000)
+            @if($isFreeShip)
                 <span class="font-semibold text-emerald-600">Free</span>
             @else
-                <span class="font-semibold text-gray-900">Rs. 250</span>
+                <span class="font-semibold text-gray-900">Rs. {{ number_format($shipCost) }}</span>
             @endif
         </div>
         
         <div class="border-t border-gray-200 pt-4 mb-6">
             <div class="flex justify-between items-end">
                 <span class="font-bold text-gray-900">Total</span>
-                <span class="font-heading font-bold text-2xl" style="color: var(--c-emerald);">Rs. {{ number_format($subtotal + ($subtotal > 5000 ? 0 : 250)) }}</span>
+                <span class="font-heading font-bold text-2xl" style="color: var(--c-emerald);">Rs. {{ number_format($subtotal + $shipCost) }}</span>
             </div>
             <p class="text-[11px] text-gray-400 mt-1 text-right">Taxes included</p>
         </div>

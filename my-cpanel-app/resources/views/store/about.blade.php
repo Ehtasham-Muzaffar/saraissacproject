@@ -1,6 +1,6 @@
 @extends('layouts.store')
 
-@section('title', 'About Us — Design by Meenu | Sara & Issac')
+@section('title', 'About Us — ' . \App\Models\Setting::get('site_title', 'Sara & Issac'))
 
 @section('content')
 
@@ -23,7 +23,7 @@
         <span class="inline-flex items-center gap-2 mb-6 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-[0.25em] border border-yellow-300/40 text-yellow-200 scroll-reveal"
               style="background: rgba(212,175,55,0.15);">
             <span class="w-1.5 h-1.5 rounded-full bg-yellow-400 inline-block animate-pulse"></span>
-            Design by Meenu
+            {{ \App\Models\Setting::get('site_title', 'Sara & Issac') }}
         </span>
         
         <h1 class="font-heading text-5xl sm:text-6xl md:text-7xl font-bold text-white leading-[1.08] mb-6 drop-shadow-lg scroll-reveal" style="transition-delay: 100ms;">
@@ -31,7 +31,7 @@
         </h1>
         
         <p class="text-white/85 text-lg md:text-xl font-body max-w-2xl mx-auto leading-relaxed scroll-reveal" style="transition-delay: 200ms;">
-            Welcome to Design by Meenu, a fashion brand built on a love for beautiful design, timeless elegance, and confident individuality.
+            Welcome to {{ \App\Models\Setting::get('site_title', 'Sara & Issac') }}, a fashion brand built on a love for beautiful design, timeless elegance, and confident individuality.
         </p>
 
     </div>
@@ -75,15 +75,15 @@
                 <div class="gold-rule ml-0 mb-6" style="width: 80px;"></div>
                 
                 <p class="text-sm font-bold uppercase tracking-widest mb-10" style="color: var(--c-gold);">
-                    Founder & Creative Director — Design by Meenu
+                    Founder & Creative Director — {{ \App\Models\Setting::get('site_title', 'Sara & Issac') }}
                 </p>
 
                 <div class="space-y-6 text-gray-600 font-body text-lg leading-relaxed">
                     <p>
-                        Founded by Sara Isaac Jacob, Design by Meenu was created with a simple vision: to bring stylish, comfortable, and thoughtfully designed clothing to women who love expressing themselves through fashion.
+                        Founded by Sara Isaac Jacob, {{ \App\Models\Setting::get('site_title', 'Sara & Issac') }} was created with a simple vision: to bring stylish, comfortable, and thoughtfully designed clothing to women who love expressing themselves through fashion.
                     </p>
                     <p>
-                        I believe that fashion is not just about following trends. It is about finding pieces that make you feel confident, comfortable, and uniquely you. Every design and collection at Design by Meenu is selected with careful attention to style, quality, detail, and versatility.
+                        I believe that fashion is not just about following trends. It is about finding pieces that make you feel confident, comfortable, and uniquely you. Every design and collection at {{ \App\Models\Setting::get('site_title', 'Sara & Issac') }} is selected with careful attention to style, quality, detail, and versatility.
                     </p>
                     <p>
                         From elegant everyday wear to outfits for special occasions, our aim is to offer pieces that become a beautiful part of your wardrobe.
@@ -114,13 +114,13 @@
 
         <div class="space-y-8 text-gray-600 font-body text-xl md:text-2xl leading-relaxed max-w-4xl mx-auto font-light">
             <p>
-                At Design by Meenu, we are committed to creating a shopping experience built on quality, style, trust, and personal attention. As a growing fashion brand, every customer matters to us, and every order is handled with care.
+                At {{ \App\Models\Setting::get('site_title', 'Sara & Issac') }}, we are committed to creating a shopping experience built on quality, style, trust, and personal attention. As a growing fashion brand, every customer matters to us, and every order is handled with care.
             </p>
             <p>
                 What began with a passion for fashion is becoming a brand shaped by creativity, dedication, and the support of our customers.
             </p>
             <p>
-                Thank you for being part of the Design by Meenu journey.
+                Thank you for being part of the {{ \App\Models\Setting::get('site_title', 'Sara & Issac') }} journey.
             </p>
         </div>
 
@@ -136,7 +136,7 @@
             <div class="w-12 h-[2px] mb-6" style="background: var(--c-gold);"></div>
             <p class="font-heading text-2xl font-bold text-gray-900 mb-1">Sara Isaac Jacob</p>
             <p class="text-xs font-bold uppercase tracking-widest text-gray-500 mb-1 mt-2">Founder & Creative Director</p>
-            <p class="text-xs font-bold uppercase tracking-widest mt-1" style="color: var(--c-gold);">Design by Meenu</p>
+            <p class="text-xs font-bold uppercase tracking-widest mt-1" style="color: var(--c-gold);">{{ \App\Models\Setting::get('site_title', 'Sara & Issac') }}</p>
         </div>
 
     </div>

@@ -203,6 +203,10 @@ Volt::route('/coupons', 'coupons.index')
     ->middleware(['auth', 'verified'])
     ->name('coupons.index');
 
+Volt::route('/settings', 'settings.index')
+    ->middleware(['auth', 'verified'])
+    ->name('settings.index');
+
 Route::view('profile', 'profile')
     ->middleware(['auth'])
     ->name('profile');

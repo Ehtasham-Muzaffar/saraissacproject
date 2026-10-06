@@ -37,7 +37,7 @@
                         <div>
                             <h3 class="font-bold text-gray-900 mb-1">WhatsApp & Call</h3>
                             <p class="text-sm text-gray-500 mb-2">Our preferred method of contact for instant replies.</p>
-                            <a href="https://wa.me/923001234567" target="_blank" class="text-emerald-700 font-semibold hover:underline">+92 300 1234567</a>
+                            <a href="https://wa.me/{{ \App\Models\Setting::get('contact_whatsapp', '923117263637') }}" target="_blank" class="text-emerald-700 font-semibold hover:underline">{{ \App\Models\Setting::get('contact_phone', '+92 311 7263637') }}</a>
                         </div>
                     </div>
 
@@ -49,7 +49,7 @@
                         <div>
                             <h3 class="font-bold text-gray-900 mb-1">Email</h3>
                             <p class="text-sm text-gray-500 mb-2">For business inquiries or detailed support.</p>
-                            <a href="mailto:info@saraissac.com" class="text-emerald-700 font-semibold hover:underline">info@saraissac.com</a>
+                            <a href="mailto:{{ \App\Models\Setting::get('contact_email', 'info@saraandissac.com') }}" class="text-emerald-700 font-semibold hover:underline">{{ \App\Models\Setting::get('contact_email', 'info@saraandissac.com') }}</a>
                         </div>
                     </div>
 
@@ -61,7 +61,7 @@
                         <div>
                             <h3 class="font-bold text-gray-900 mb-1">Studio Address</h3>
                             <p class="text-sm text-gray-500 mb-2">Visit us by appointment only.</p>
-                            <p class="text-gray-900 font-medium">DHA Phase 5, Lahore, Pakistan</p>
+                            <p class="text-gray-900 font-medium">{{ \App\Models\Setting::get('store_address', 'Lahore, Punjab, Pakistan') }}</p>
                         </div>
                     </div>
                 </div>
@@ -107,7 +107,7 @@
 
                         <div>
                             <label class="block text-sm font-semibold text-gray-700 mb-2">Email Address</label>
-                            <input type="email" name="email" required class="w-full px-4 py-3.5 rounded-xl border-gray-200 focus:border-emerald-500 focus:ring-emerald-500 transition-colors bg-gray-50 focus:bg-white" placeholder="sara@example.com">
+                            <input type="email" name="email" required class="w-full px-4 py-3.5 rounded-xl border-gray-200 focus:border-emerald-500 focus:ring-emerald-500 transition-colors bg-gray-50 focus:bg-white" placeholder="you@email.com">
                         </div>
 
                         <div>

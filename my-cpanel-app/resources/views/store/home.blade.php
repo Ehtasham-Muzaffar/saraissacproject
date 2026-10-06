@@ -248,7 +248,7 @@
                                         View Piece
                                     </a>
                                     {{-- WhatsApp Quick Inquire --}}
-                                    <a href="https://wa.me/923001234567?text=Hello!%20I%20am%20interested%20in%20{{ urlencode($product->name) }}%20(Rs.%20{{ number_format($product->price) }}).%20Can%20you%20share%20more%20details?"
+                                    <a href="https://wa.me/{{ \App\Models\Setting::get('contact_whatsapp', '923117263637') }}?text=Hello!%20I%20am%20interested%20in%20{{ urlencode($product->name) }}%20(Rs.%20{{ number_format($product->price) }}).%20Can%20you%20share%20more%20details?"
                                        target="_blank"
                                        rel="noopener"
                                        aria-label="Inquire about {{ $product->name }} on WhatsApp"
@@ -286,7 +286,7 @@
                                     View Piece
                                 </a>
                                 {{-- WhatsApp inline button --}}
-                                <a href="https://wa.me/923001234567?text=Hello!%20I%27m%20interested%20in%20{{ urlencode($product->name) }}%20(Rs.%20{{ number_format($product->price) }})."
+                                <a href="https://wa.me/{{ \App\Models\Setting::get('contact_whatsapp', '923117263637') }}?text=Hello!%20I%27m%20interested%20in%20{{ urlencode($product->name) }}%20(Rs.%20{{ number_format($product->price) }})."
                                    target="_blank"
                                    rel="noopener"
                                    aria-label="Inquire on WhatsApp"
@@ -365,7 +365,7 @@
                                        style="background: white; color: var(--c-emerald);">
                                         View Piece
                                     </a>
-                                    <a href="https://wa.me/923001234567?text=Hello!%20I%20am%20interested%20in%20{{ urlencode($dummy['name']) }}%20(Rs.%20{{ urlencode($dummy['price']) }}).%20Can%20you%20share%20more%20details?"
+                                    <a href="https://wa.me/{{ \App\Models\Setting::get('contact_whatsapp', '923117263637') }}?text=Hello!%20I%20am%20interested%20in%20{{ urlencode($dummy['name']) }}%20(Rs.%20{{ urlencode($dummy['price']) }}).%20Can%20you%20share%20more%20details?"
                                        target="_blank"
                                        rel="noopener"
                                        aria-label="Inquire about {{ $dummy['name'] }} on WhatsApp"
@@ -403,7 +403,7 @@
                                     View Piece
                                 </a>
                                 {{-- WhatsApp Inline Button --}}
-                                <a href="https://wa.me/923001234567?text=Hello!%20I%27m%20interested%20in%20{{ urlencode($dummy['name']) }}%20(Rs.%20{{ urlencode($dummy['price']) }})."
+                                <a href="https://wa.me/{{ \App\Models\Setting::get('contact_whatsapp', '923117263637') }}?text=Hello!%20I%27m%20interested%20in%20{{ urlencode($dummy['name']) }}%20(Rs.%20{{ urlencode($dummy['price']) }})."
                                    target="_blank"
                                    rel="noopener"
                                    aria-label="Inquire on WhatsApp"
@@ -482,7 +482,7 @@
                     @endforeach
                 </div>
 
-                <a href="https://wa.me/923001234567?text=Hello!%20I%27d%20like%20to%20browse%20your%20latest%20collection."
+                <a href="https://wa.me/{{ \App\Models\Setting::get('contact_whatsapp', '923117263637') }}?text=Hello!%20I%27d%20like%20to%20browse%20your%20latest%20collection."
                    target="_blank"
                    rel="noopener"
                    id="whatsapp-main-cta"
@@ -638,7 +638,7 @@
                         {{-- WhatsApp hover overlay --}}
                         <div class="card-overlay absolute inset-0 flex items-end justify-center pb-4 px-4"
                              style="background: rgba(0,0,0,0.18);">
-                            <a href="https://wa.me/923001234567?text=Hello!%20I%20am%20interested%20in%20{{ urlencode($jewel['name']) }}%20(Rs.%20{{ urlencode($jewel['price']) }}).%20Please%20share%20more%20details."
+                            <a href="https://wa.me/{{ \App\Models\Setting::get('contact_whatsapp', '923117263637') }}?text=Hello!%20I%20am%20interested%20in%20{{ urlencode($jewel['name']) }}%20(Rs.%20{{ urlencode($jewel['price']) }}).%20Please%20share%20more%20details."
                                target="_blank"
                                rel="noopener"
                                class="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold text-white transition-all hover:opacity-90"

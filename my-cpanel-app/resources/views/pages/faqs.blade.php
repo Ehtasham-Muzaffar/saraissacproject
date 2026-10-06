@@ -1,5 +1,5 @@
 @extends('layouts.store')
-@section('title', 'Frequently Asked Questions — Design by Meenu')
+@section('title', 'Frequently Asked Questions — ' . \App\Models\Setting::get('site_title', 'Sara & Issac'))
 @section('content')
 
 <section class="relative py-20 overflow-hidden" aria-labelledby="hero-heading">
@@ -23,10 +23,13 @@
         
         <div class="space-y-4 scroll-reveal" x-data="{ active: null }">
             @php
+                $storeName = \App\Models\Setting::get('site_title', 'Sara & Issac');
+                $flatFee = number_format(\App\Models\Setting::get('shipping_flat_fee', 250));
+                $freeAbove = number_format(\App\Models\Setting::get('free_shipping_threshold', 5000));
                 $faqs = [
                     ['q' => 'How can I place an order?', 'a' => 'You can place your order directly through our website. Select your desired product, choose the required size or options, add it to your cart, and proceed to checkout.'],
                     ['q' => 'Do you offer Cash on Delivery (COD)?', 'a' => 'Yes, Cash on Delivery is available within Pakistan for eligible orders.'],
-                    ['q' => 'What are the delivery charges?', 'a' => 'Delivery charges are Rs. 250 for orders below Rs. 5,000. Orders of Rs. 5,000 or above qualify for FREE delivery within Pakistan.'],
+                    ['q' => 'What are the delivery charges?', 'a' => "Delivery charges are Rs. {$flatFee} for orders below Rs. {$freeAbove}. Orders of Rs. {$freeAbove} or above qualify for FREE delivery within Pakistan."],
                     ['q' => 'How long does delivery take?', 'a' => 'Orders are generally delivered within 2–7 business days, depending on your location and courier service.'],
                     ['q' => 'Can I exchange my order?', 'a' => 'Yes. Exchanges are available according to our Return & Exchange Policy. Please contact us within 3 days of receiving your order.'],
                     ['q' => 'Can I return an item for a refund?', 'a' => 'Refunds may be available for approved cases according to our Refund & Return Policy. The product will be inspected before a refund is processed.'],
@@ -35,8 +38,8 @@
                     ['q' => 'How can I choose the right size?', 'a' => 'Please check our Size Guide before placing your order. If you are unsure about your size, you can contact us for assistance.'],
                     ['q' => 'Are sale items exchangeable?', 'a' => 'Sale or clearance items may be non-returnable and non-exchangeable, unless the item is received damaged or incorrect.'],
                     ['q' => 'How can I track my order?', 'a' => 'Once your order has been dispatched, tracking information may be shared with you through the contact details provided at checkout.'],
-                    ['q' => 'How can I contact Design by Meenu?', 'a' => 'For questions about products, orders, delivery, or exchanges, please contact us through the WhatsApp number, phone number, or contact form available on our website.'],
-                    ['q' => 'Do you deliver all over Pakistan?', 'a' => 'Yes, Design by Meenu delivers across Pakistan, subject to courier service availability in your area.'],
+                    ['q' => "How can I contact {$storeName}?", 'a' => 'For questions about products, orders, delivery, or exchanges, please contact us through the WhatsApp number, phone number, or contact form available on our website.'],
+                    ['q' => 'Do you deliver all over Pakistan?', 'a' => "Yes, {$storeName} delivers across Pakistan, subject to courier service availability in your area."],
                 ];
             @endphp
 

@@ -131,6 +131,16 @@ new class extends Component {
         session()->flash('message', 'Product updated successfully.');
         $this->redirect(route('products.index'));
     }
+
+    public function deleteMedia($mediaId)
+    {
+        $media = $this->product->media()->find($mediaId);
+        if ($media) {
+            $media->delete();
+            $this->product->refresh();
+            session()->flash('message', 'Photo deleted from product gallery.');
+        }
+    }
 };
 ?>
 
@@ -167,23 +177,69 @@ new class extends Component {
                             </div>
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Description (Tiptap Placeholder)</label>
-                            <textarea wire:model="description" rows="5" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"></textarea>
+                            <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">Product Description & Details</label>
+                            <textarea wire:model="description" rows="5" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white" placeholder="Describe fabric, embroidery, craftsmanship, cut and fit..."></textarea>
                         </div>
                     </div>
                 </div>
 
-                <!-- Media -->
-                <div class="bg-white dark:bg-gray-800 shadow rounded-lg p-6">
-                    <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100 mb-4">Media (FilePond Placeholder)</h3>
-                    <div>
-                        <input type="file" wire:model="images" multiple class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 dark:text-gray-300">
-                        @error('images.*') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
-                        @if ($images)
-                            <div class="flex gap-2 mt-2">
-                                @foreach ($images as $image)
-                                    <img src="{{ $image->temporaryUrl() }}" class="h-16 w-16 object-cover rounded border">
+                <!-- Product Media Gallery -->
+                <div class="bg-white dark:bg-gray-800 shadow rounded-lg p-6 space-y-4">
+                    <div class="flex items-center justify-between border-b border-gray-100 dark:border-gray-700 pb-3">
+                        <div>
+                            <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100">Product Media Gallery</h3>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">Manage high-resolution photography displayed on the storefront.</p>
+                        </div>
+                        <span class="text-xs font-semibold px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">
+                            {{ $product->getMedia('images')->count() }} Images in Gallery
+                        </span>
+                    </div>
+
+                    {{-- Existing Gallery Images --}}
+                    @if($product->getMedia('images')->count() > 0)
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">Current Gallery Images</label>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                                @foreach($product->getMedia('images') as $index => $media)
+                                    <div class="relative group rounded-xl overflow-hidden border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 aspect-square">
+                                        <img src="{{ $media->getUrl() }}" alt="{{ $product->name }}" class="w-full h-full object-cover">
+                                        @if($index === 0)
+                                            <span class="absolute top-2 left-2 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-600 text-white shadow">
+                                                Main Photo
+                                            </span>
+                                        @endif
+                                        <button type="button" wire:click="deleteMedia({{ $media->id }})" wire:confirm="Remove this photo from the product gallery?" class="absolute top-2 right-2 p-1.5 rounded-full bg-red-600 text-white opacity-0 group-hover:opacity-100 transition shadow hover:bg-red-700" title="Delete image">
+                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                            </svg>
+                                        </button>
+                                    </div>
                                 @endforeach
+                            </div>
+                        </div>
+                    @endif
+
+                    {{-- Add New Photos --}}
+                    <div class="pt-2">
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Upload Additional Photos</label>
+                        <input type="file" wire:model="images" multiple class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 dark:text-gray-300">
+                        <p class="text-[11px] text-gray-400 mt-1">Select one or multiple images (JPG, PNG, WebP up to 2MB each).</p>
+                        @error('images.*') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
+                        
+                        <div wire:loading wire:target="images" class="text-xs text-indigo-600 font-semibold mt-2">
+                            Uploading and generating preview...
+                        </div>
+
+                        @if ($images)
+                            <div class="mt-3">
+                                <span class="text-xs font-semibold text-gray-600 dark:text-gray-400 block mb-1.5">New Photos (Click Save to finalize):</span>
+                                <div class="grid grid-cols-4 sm:grid-cols-6 gap-2">
+                                    @foreach ($images as $img)
+                                        <div class="relative rounded-lg overflow-hidden border border-indigo-300 aspect-square">
+                                            <img src="{{ $img->temporaryUrl() }}" class="w-full h-full object-cover">
+                                        </div>
+                                    @endforeach
+                                </div>
                             </div>
                         @endif
                     </div>

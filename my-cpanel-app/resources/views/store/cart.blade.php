@@ -93,22 +93,30 @@
                                 <span class="text-gray-500">Subtotal</span>
                                 <span class="font-semibold text-gray-900">Rs. {{ number_format($subtotal) }}</span>
                             </div>
+                            @php
+                                $isFreeShip = \App\Models\Setting::get('free_shipping_enabled', '1') == '1' && ($subtotal >= (float)\App\Models\Setting::get('free_shipping_threshold', 5000));
+                                $shipCost = $isFreeShip ? 0 : (float)\App\Models\Setting::get('shipping_cost', 250);
+                            @endphp
                             <div class="flex justify-between text-sm">
                                 <span class="text-gray-500">Shipping</span>
-                                @if($subtotal > 5000)
+                                @if($isFreeShip)
                                     <span class="font-bold text-emerald-600">Free</span>
                                 @else
-                                    <span class="font-semibold text-gray-900">Rs. 250</span>
+                                    <span class="font-semibold text-gray-900">Rs. {{ number_format($shipCost) }}</span>
                                 @endif
                             </div>
                         </div>
                         
                         <div class="border-t border-gray-200 pt-6 mb-8">
                             <div class="flex justify-between items-end mb-1">
-                                <span class="font-bold text-gray-900 text-lg">Total</span>
-                                <span class="font-heading font-bold text-3xl text-emerald-800">Rs. {{ number_format($subtotal + ($subtotal > 5000 ? 0 : 250)) }}</span>
+                                <span class="font-bold text-gray-900 text-lg">Estimated Total</span>
+                                <span class="font-heading font-bold text-3xl text-emerald-800">Rs. {{ number_format($subtotal + $shipCost) }}</span>
                             </div>
-                            <p class="text-xs text-gray-400 text-right">Includes all taxes</p>
+                            @if($isFreeShip)
+                                <p class="text-xs text-emerald-600 text-right font-medium">Free Delivery Across Pakistan</p>
+                            @elseif(\App\Models\Setting::get('free_shipping_enabled', '1') == '1')
+                                <p class="text-xs text-gray-400 text-right">Add Rs. {{ number_format((float)\App\Models\Setting::get('free_shipping_threshold', 5000) - $subtotal) }} more for Free Shipping</p>
+                            @endif
                         </div>
                         
                         <a href="{{ route('store.checkout') }}" class="btn-gold w-full block py-4 rounded-xl text-center text-sm font-bold uppercase tracking-wider shadow-lg transition-all hover:scale-[1.02] mb-4">

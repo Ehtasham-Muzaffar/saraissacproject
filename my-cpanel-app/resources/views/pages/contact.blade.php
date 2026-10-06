@@ -1,5 +1,5 @@
 @extends('layouts.store')
-@section('title', 'Contact Us — Design by Meenu')
+@section('title', 'Contact Us — ' . \App\Models\Setting::get('site_title', 'Sara & Issac'))
 @section('content')
 
 <section class="relative py-20 overflow-hidden" aria-labelledby="hero-heading">
@@ -50,7 +50,7 @@
                             </div>
                             <div>
                                 <p class="text-white/60 text-[10px] uppercase tracking-[0.2em] mb-1 font-bold">WhatsApp / Phone</p>
-                                <a href="https://wa.me/923001234567" class="text-lg text-white font-semibold hover:text-gray-200 transition-colors block">+92 300 1234567</a>
+                                <a href="https://wa.me/{{ \App\Models\Setting::get('contact_whatsapp', '923117263637') }}" class="text-lg text-white font-semibold hover:text-gray-200 transition-colors block">{{ \App\Models\Setting::get('contact_phone', '+92 311 7263637') }}</a>
                             </div>
                         </div>
                         
@@ -60,7 +60,7 @@
                             </div>
                             <div>
                                 <p class="text-white/60 text-[10px] uppercase tracking-[0.2em] mb-1 font-bold">Email</p>
-                                <a href="mailto:hello@saraandissac.pk" class="text-lg text-white font-semibold hover:text-gray-200 transition-colors block">hello@saraandissac.pk</a>
+                                <a href="mailto:{{ \App\Models\Setting::get('contact_email', 'info@saraandissac.com') }}" class="text-lg text-white font-semibold hover:text-gray-200 transition-colors block">{{ \App\Models\Setting::get('contact_email', 'info@saraandissac.com') }}</a>
                             </div>
                         </div>
                         
@@ -93,7 +93,7 @@
                         </div>
                         <div class="relative">
                             <label class="block text-[11px] font-bold text-gray-500 mb-2 uppercase tracking-widest">Email Address</label>
-                            <input type="email" name="email" required placeholder="jane@example.com" 
+                            <input type="email" name="email" required placeholder="you@email.com" 
                                    class="w-full bg-gray-50 border border-gray-200 text-gray-900 text-sm rounded-xl px-5 py-3.5 focus:ring-2 focus:bg-white focus:outline-none transition-all placeholder-gray-400"
                                    onfocus="this.style.borderColor='var(--c-emerald)'; this.style.boxShadow='0 0 0 3px rgba(6,78,59,0.1)';"
                                    onblur="this.style.borderColor=''; this.style.boxShadow='';">

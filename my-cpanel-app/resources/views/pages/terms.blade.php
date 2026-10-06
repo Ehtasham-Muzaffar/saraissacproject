@@ -1,5 +1,5 @@
 @extends('layouts.store')
-@section('title', 'Terms of Service — Design by Meenu')
+@section('title', 'Terms of Service — ' . \App\Models\Setting::get('site_title', 'Sara & Issac'))
 @section('content')
 
 <section class="relative py-20 overflow-hidden" aria-labelledby="hero-heading">

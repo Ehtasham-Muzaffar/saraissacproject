@@ -1,5 +1,5 @@
 @extends('layouts.store')
-@section('title', 'About Us — Design by Meenu')
+@section('title', 'About Us — ' . \App\Models\Setting::get('site_title', 'Sara & Issac'))
 @section('content')
 
 <section class="relative py-20 overflow-hidden" aria-labelledby="hero-heading">
@@ -13,7 +13,7 @@
             About Us
         </h1>
         <p class="text-white/80 text-sm max-w-2xl mx-auto leading-relaxed font-body">
-            Discover the passion, craftsmanship, and elegance behind Design by Meenu.
+            Discover the passion, craftsmanship, and elegance behind {{ \App\Models\Setting::get('site_title', 'Sara & Issac') }}.
         </p>
     </div>
 </section>
@@ -25,7 +25,7 @@
             <div class="grid grid-cols-1 lg:grid-cols-2">
                 {{-- Left: Image --}}
                 <div class="relative h-[400px] lg:h-auto">
-                    <img src="/images/hero-banner-new.jpg" alt="About Design by Meenu" class="absolute inset-0 w-full h-full object-cover" onerror="this.src='https://images.unsplash.com/photo-1601004890684-d8cbf643f5f2?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80'">
+                    <img src="/images/hero-banner-new.jpg" alt="About {{ \App\Models\Setting::get('site_title', 'Sara & Issac') }}" class="absolute inset-0 w-full h-full object-cover" onerror="this.src='https://images.unsplash.com/photo-1601004890684-d8cbf643f5f2?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80'">
                 </div>
                 
                 {{-- Right: Content --}}
@@ -36,7 +36,7 @@
                     </h2>
                     <div class="space-y-5 text-gray-500 text-sm leading-relaxed font-body mb-10">
                         <p>
-                            Design by Meenu was born out of a profound love for traditional Pakistani aesthetics blended seamlessly with modern elegance. We believe that what you wear is an extension of who you are, and every piece should tell a story of confidence and grace.
+                            {{ \App\Models\Setting::get('site_title', 'Sara & Issac') }} was born out of a profound love for traditional Pakistani aesthetics blended seamlessly with modern elegance. We believe that what you wear is an extension of who you are, and every piece should tell a story of confidence and grace.
                         </p>
                         <p>
                             Our collections feature premium, handcrafted jewelry and carefully curated clothing lines that celebrate the rich heritage of craftsmanship. From luxurious fabrics to intricate detailing, we ensure that every item meets our highest standards of quality.
