@@ -1,0 +1,68 @@
+name: Deploy to cPanel
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Build & Sync to cPanel
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Build Production Assets
+        run: |
+          cd my-cpanel-app
+          npm install
+          npm run build
+
+      - name: Deploy Core App Files (saraissac_core)
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          server-dir: saraissac_core/
+          local-dir: my-cpanel-app/
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            **/.env*
+            **/tests/**
+            **/public/**
+
+      - name: Deploy Public Web Assets (public_html)
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          server-dir: public_html/
+          local-dir: my-cpanel-app/public/
+          exclude: |
+            **/.git*
+            **/.git*/**
+            index.php
+
+      - name: Sync Build Folder to saraissac_core for Vite Manifest
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          server-dir: saraissac_core/public/build/
+          local-dir: my-cpanel-app/public/build/
+
+      - name: Refresh Caches & Run Migrations on Server
+        run: |
+          curl -s "https://designbymeenu.com/cpanel-setup?key=saraissac2026" || true
