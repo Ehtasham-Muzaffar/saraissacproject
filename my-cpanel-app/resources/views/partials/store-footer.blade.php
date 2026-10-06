@@ -156,9 +156,6 @@
                         <a href="{{ route('store.shipping') }}" class="footer-link">Shipping Information</a>
                     </li>
                     <li>
-                        <a href="{{ route('store.orders') }}" class="footer-link">Track My Order</a>
-                    </li>
-                    <li>
                         <a href="{{ route('store.privacy') }}" class="footer-link">Privacy Policy</a>
                     </li>
                     <li>

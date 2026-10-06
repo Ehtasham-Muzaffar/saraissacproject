@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}"
+      @cart-updated.window="cartCount = $event.detail.count"
       x-data="{
           mobileMenuOpen: false,
           searchOpen: false,
@@ -315,6 +316,30 @@
     </button>
 
     <script>
+        /* ── Cart AJAX ────────────────────── */
+        window.updateCart = function(form) {
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData.entries());
+            
+            fetch(form.action, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify(data)
+            })
+            .then(res => res.json())
+            .then(data => {
+                if(data.success) {
+                    window.dispatchEvent(new CustomEvent('cart-updated', { detail: { count: data.cartCount } }));
+                    document.getElementById('cart-drawer-content').innerHTML = data.cartHtml;
+                }
+            })
+            .catch(err => console.error('Error updating cart:', err));
+        };
+
         /* ── Back to Top ──────────────────── */
         const btt = document.getElementById('back-to-top');
         window.addEventListener('scroll', () => {

@@ -683,7 +683,7 @@
 {{-- 7. CUSTOMER TESTIMONIALS                                           --}}
 {{--    Social proof with star ratings from real-style reviews          --}}
 {{-- ═══════════════════════════════════════════════════════════════════════ --}}
-<section class="py-24 bg-white" aria-labelledby="testimonials-heading">
+<section class="py-24 bg-gray-50" aria-labelledby="testimonials-heading">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
         {{-- Section header --}}
@@ -797,7 +797,7 @@
             @endphp
 
             @foreach($testimonials as $i => $review)
-                <div class="group p-6 rounded-2xl border border-gray-100 hover:border-emerald-200 transition-all duration-300 hover:shadow-xl flex flex-col gap-4 scroll-reveal bg-white"
+                <div class="group p-6 rounded-2xl border border-gray-200 shadow-md hover:border-emerald-200 hover:shadow-xl transition-all duration-300 flex flex-col gap-4 scroll-reveal bg-white"
                      style="--delay: {{ $i * 0.1 }}s;">
 
                     {{-- Stars --}}

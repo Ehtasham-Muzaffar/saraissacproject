@@ -24,7 +24,6 @@ class CartController extends Controller
 
         $cart = session()->get('cart', []);
 
-        // Create a unique id for the cart item based on product id and attributes
         $cartId = $product->id . '-' . ($request->size ?? 'none') . '-' . ($request->color ?? 'none');
 
         if(isset($cart[$cartId])) {
@@ -43,6 +42,14 @@ class CartController extends Controller
 
         session()->put('cart', $cart);
 
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'cartCount' => count($cart),
+                'cartHtml' => view('partials.side-cart-items')->render()
+            ]);
+        }
+
         return back()->with('success', 'Product added to cart!');
     }
 
@@ -54,7 +61,14 @@ class CartController extends Controller
                 $cart[$request->id]['quantity'] = $request->quantity;
                 session()->put('cart', $cart);
             }
-            return response()->json(['success' => true]);
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'cartCount' => count($cart),
+                    'cartHtml' => view('partials.side-cart-items')->render()
+                ]);
+            }
+            return back();
         }
     }
 
@@ -66,7 +80,14 @@ class CartController extends Controller
                 unset($cart[$request->id]);
                 session()->put('cart', $cart);
             }
-            return response()->json(['success' => true]);
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'cartCount' => count($cart),
+                    'cartHtml' => view('partials.side-cart-items')->render()
+                ]);
+            }
+            return back();
         }
     }
 }

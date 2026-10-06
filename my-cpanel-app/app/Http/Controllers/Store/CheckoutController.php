@@ -56,7 +56,7 @@ class CheckoutController extends Controller
                     'whatsapp' => $request->whatsapp ?? $request->phone,
                     'address' => $request->address,
                     'city' => $request->city,
-                    'province' => $request->province,
+                    'province' => $request->province ?? '',
                 ]
             );
 
@@ -80,8 +80,8 @@ class CheckoutController extends Controller
                 'total' => $total,
                 'shipping_address' => $request->address,
                 'shipping_city' => $request->city,
-                'shipping_province' => $request->province,
-                'notes' => $request->notes,
+                'shipping_province' => $request->province ?? '',
+                'notes' => $request->notes ?? '',
             ]);
 
             // 4. Create Order Items
@@ -109,11 +109,26 @@ class CheckoutController extends Controller
                 \Log::error('Failed to send order email: ' . $e->getMessage());
             }
 
-            return redirect()->route('store.home')->with('success', 'Order placed successfully! Your order number is ' . $order->order_number);
+            return redirect()->route('store.checkout.success', ['order' => $order->order_number])->with('success', 'Order placed successfully!');
 
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->withInput()->with('error', 'Something went wrong: ' . $e->getMessage());
         }
+    }
+
+    public function success(Request $request)
+    {
+        $orderNumber = $request->query('order');
+        if (!$orderNumber) {
+            return redirect()->route('store.home');
+        }
+
+        $order = Order::where('order_number', $orderNumber)->first();
+        if (!$order) {
+            return redirect()->route('store.home');
+        }
+
+        return view('store.checkout-success', compact('order'));
     }
 }

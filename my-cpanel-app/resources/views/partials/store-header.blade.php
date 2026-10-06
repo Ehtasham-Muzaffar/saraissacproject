@@ -242,7 +242,16 @@
          @click.away="searchOpen = false"
          @keydown.escape.window="searchOpen = false"
          class="absolute top-full left-0 w-full bg-white border-b border-gray-200 shadow-xl py-5 px-4 z-50">
-        <div class="max-w-2xl mx-auto">
+        <div class="max-w-2xl mx-auto" x-data="{ query: '', results: [], loading: false, fetchResults() { 
+                if(this.query.length < 2) { this.results = []; return; }
+                this.loading = true;
+                fetch('{{ route('store.shop') }}?q=' + encodeURIComponent(this.query), {
+                    headers: { 'Accept': 'application/json' }
+                })
+                .then(res => res.json())
+                .then(data => { this.results = data; this.loading = false; })
+                .catch(() => this.loading = false);
+            } }">
             <form action="{{ route('store.shop') }}" method="GET" class="flex items-center gap-3">
                 <div class="flex-1 relative">
                     <svg class="absolute left-4 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-gray-400 w-5 h-5 pointer-events-none"
@@ -251,9 +260,12 @@
                     </svg>
                     <input type="text"
                            name="q"
+                           x-model="query"
+                           @input.debounce.300ms="fetchResults"
                            id="search-input"
                            placeholder="Search clothes, jewelry, collections..."
                            autofocus
+                           autocomplete="off"
                            class="w-full pl-12 pr-4 py-3.5 rounded-xl border-2 border-gray-200 text-gray-800 placeholder-gray-400 focus:border-emerald-600 focus:outline-none transition-colors text-sm">
                 </div>
                 <button type="submit"
@@ -268,15 +280,33 @@
                     </svg>
                 </button>
             </form>
-            {{-- Quick search tags --}}
-            <div class="flex flex-wrap gap-2 mt-3">
-                <span class="text-xs text-gray-400 mr-1">Popular:</span>
-                @foreach(['Bridal Jewelry', 'Silk Suits', 'Lawn Collection', 'Gold Bangles'] as $tag)
-                    <a href="{{ route('store.shop') }}?q={{ urlencode($tag) }}"
-                       class="text-xs px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors font-medium">
-                        {{ $tag }}
-                    </a>
-                @endforeach
+            {{-- Quick search tags & Results --}}
+            <div class="relative mt-3">
+                <div x-show="results.length === 0 && query.length < 2" class="flex flex-wrap gap-2">
+                    <span class="text-xs text-gray-400 mr-1 mt-1">Popular:</span>
+                    @foreach(['Bridal Jewelry', 'Silk Suits', 'Lawn Collection', 'Gold Bangles'] as $tag)
+                        <a href="{{ route('store.shop') }}?q={{ urlencode($tag) }}"
+                           class="text-xs px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors font-medium">
+                            {{ $tag }}
+                        </a>
+                    @endforeach
+                </div>
+                
+                {{-- Live Search Results --}}
+                <div x-show="query.length >= 2" x-cloak class="w-full bg-white rounded-xl border border-gray-100 shadow-lg mt-2 overflow-hidden max-h-80 overflow-y-auto">
+                    <div x-show="loading" class="p-4 text-center text-sm text-gray-500">Searching...</div>
+                    <div x-show="!loading && results.length === 0" class="p-4 text-center text-sm text-gray-500">No products found.</div>
+                    
+                    <template x-for="product in results" :key="product.id">
+                        <a :href="product.url" class="flex items-center gap-4 p-3 hover:bg-gray-50 transition-colors border-b border-gray-50 last:border-0">
+                            <img :src="product.image" class="w-12 h-14 object-cover rounded-lg bg-gray-100">
+                            <div>
+                                <h4 class="text-sm font-semibold text-gray-900 line-clamp-1" x-text="product.name"></h4>
+                                <p class="text-xs font-bold text-emerald-700 mt-0.5">Rs. <span x-text="product.price.toLocaleString()"></span></p>
+                            </div>
+                        </a>
+                    </template>
+                </div>
             </div>
         </div>
     </div>

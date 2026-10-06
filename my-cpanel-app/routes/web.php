@@ -63,6 +63,14 @@ Route::prefix('/')->name('store.')->group(function () {
             }
         }
 
+        if ($request->filled('q')) {
+            $query->where(function($q) use ($request) {
+                $q->where('name', 'like', '%' . $request->q . '%')
+                  ->orWhere('description', 'like', '%' . $request->q . '%')
+                  ->orWhere('short_description', 'like', '%' . $request->q . '%');
+            });
+        }
+
         if ($request->filled('sort')) {
             if ($request->sort == 'price_asc') {
                 $query->orderByRaw('COALESCE(sale_price, price) ASC');
@@ -78,6 +86,19 @@ Route::prefix('/')->name('store.')->group(function () {
             $query->latest();
         }
 
+        if ($request->wantsJson()) {
+            $products = $query->take(5)->get()->map(function($product) {
+                return [
+                    'id' => $product->id,
+                    'name' => $product->name,
+                    'price' => $product->sale_price ?: $product->price,
+                    'url' => route('store.product', $product->slug),
+                    'image' => $product->getFirstMediaUrl('images') ?: '/images/placeholder.jpg'
+                ];
+            });
+            return response()->json($products);
+        }
+
         $products = $query->paginate(12)->withQueryString();
 
         // Get category counts
@@ -91,7 +112,16 @@ Route::prefix('/')->name('store.')->group(function () {
     })->name('shop');
     Route::get('/shop/{slug}', function ($slug) {
         $product = \App\Models\Product::where('slug', $slug)->with('media', 'category')->firstOrFail();
-        return view('store.product', compact('product'));
+        
+        // Fetch related products
+        $relatedProducts = \App\Models\Product::where('category_id', $product->category_id)
+            ->where('id', '!=', $product->id)
+            ->where('is_active', true)
+            ->inRandomOrder()
+            ->take(4)
+            ->get();
+            
+        return view('store.product', compact('product', 'relatedProducts'));
     })->name('product');
 
     // Cart & Checkout
@@ -102,6 +132,7 @@ Route::prefix('/')->name('store.')->group(function () {
 
     Route::get('/checkout', [\App\Http\Controllers\Store\CheckoutController::class, 'index'])->name('checkout');
     Route::post('/checkout', [\App\Http\Controllers\Store\CheckoutController::class, 'store'])->name('checkout.store');
+    Route::get('/checkout/success', [\App\Http\Controllers\Store\CheckoutController::class, 'success'])->name('checkout.success');
 
     // My Orders (auth optional — gate inside the view)
     Route::view('/my-orders', 'store.orders')->name('orders');
@@ -110,14 +141,17 @@ Route::prefix('/')->name('store.')->group(function () {
     Route::view('/search', 'store.search')->name('search');
 
     // Static Pages
-    Route::view('/about', 'store.about')->name('about');
-    Route::view('/contact', 'store.contact')->name('contact');
-    Route::view('/faq', 'store.faq')->name('faq');
-    Route::view('/returns', 'store.returns')->name('returns');
-    Route::view('/shipping', 'store.shipping')->name('shipping');
-    Route::view('/privacy', 'store.privacy')->name('privacy');
-    Route::view('/terms', 'store.terms')->name('terms');
-    Route::view('/sitemap', 'store.sitemap')->name('sitemap');
+    Route::view('/about-us', 'pages.about')->name('about');
+    Route::view('/contact-us', 'pages.contact')->name('contact');
+    Route::post('/contact-us', function(\Illuminate\Http\Request $request) {
+        return back()->with('success', 'Thank you! Your message has been sent successfully. We will get back to you shortly.');
+    })->name('contact.submit');
+    Route::view('/frequently-asked-questions', 'pages.faqs')->name('faq');
+    Route::view('/return-exchange-policy', 'pages.returns')->name('returns');
+    Route::view('/shipping-information', 'pages.shipping')->name('shipping');
+    Route::view('/privacy-policy', 'pages.privacy')->name('privacy');
+    Route::view('/terms-of-service', 'pages.terms')->name('terms');
+    Route::view('/sitemap', 'pages.sitemap')->name('sitemap');
 });
 
 /*
@@ -149,6 +183,10 @@ Volt::route('/orders', 'orders.index')
     ->middleware(['auth', 'verified'])
     ->name('orders.index');
 
+Volt::route('/reports', 'reports.index')
+    ->middleware(['auth', 'verified'])
+    ->name('reports.index');
+
 Volt::route('/orders/{order}', 'orders.show')
     ->middleware(['auth', 'verified'])
     ->name('orders.show');
@@ -160,6 +198,10 @@ Volt::route('/customers', 'customers.index')
 Volt::route('/inventory', 'inventory.index')
     ->middleware(['auth', 'verified'])
     ->name('inventory.index');
+
+Volt::route('/coupons', 'coupons.index')
+    ->middleware(['auth', 'verified'])
+    ->name('coupons.index');
 
 Route::view('profile', 'profile')
     ->middleware(['auth'])
