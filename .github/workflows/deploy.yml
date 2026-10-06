@@ -31,6 +31,8 @@ jobs:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          security: loose
           server-dir: saraissac_core/
           local-dir: my-cpanel-app/
           exclude: |
@@ -47,6 +49,8 @@ jobs:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          security: loose
           server-dir: public_html/
           local-dir: my-cpanel-app/public/
           exclude: |
@@ -60,6 +64,8 @@ jobs:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          security: loose
           server-dir: saraissac_core/public/build/
           local-dir: my-cpanel-app/public/build/
 
