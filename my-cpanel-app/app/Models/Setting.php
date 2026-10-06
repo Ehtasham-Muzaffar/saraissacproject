@@ -42,4 +42,23 @@ class Setting extends Model
             })->toArray();
         });
     }
+
+    public static function getWhatsAppNumber(): string
+    {
+        $num = static::get('contact_whatsapp', '923117263637');
+        $cleaned = preg_replace('/[^0-9]/', '', (string)$num);
+        if (str_starts_with($cleaned, '03') && strlen($cleaned) === 11) {
+            $cleaned = '92' . substr($cleaned, 1);
+        }
+        return $cleaned ?: '923117263637';
+    }
+
+    public static function getWhatsAppLink(string $message = ''): string
+    {
+        $number = static::getWhatsAppNumber();
+        if ($message !== '') {
+            return 'https://wa.me/' . $number . '?text=' . urlencode($message);
+        }
+        return 'https://wa.me/' . $number;
+    }
 }

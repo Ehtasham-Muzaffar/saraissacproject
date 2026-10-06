@@ -782,6 +782,9 @@ new class extends Component {
                 <a href="{{ route('reports.index') }}" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-medium backdrop-blur transition">
                     Sales Reports
                 </a>
+                <a href="{{ route('settings.index') }}" class="px-3 py-1.5 rounded-xl bg-emerald-500/30 hover:bg-emerald-500/40 text-emerald-300 border border-emerald-500/40 text-xs font-medium backdrop-blur transition">
+                    Store Settings
+                </a>
             </div>
         </div>
     </div>

@@ -17,7 +17,10 @@ Thank you for shopping with **Sara & Issac**. We have received your order and it
 | {{ $item->name }} | {{ $item->quantity }} | Rs. {{ number_format($item->price) }} |
 @endforeach
 | **Subtotal** | | **Rs. {{ number_format($order->subtotal) }}** |
-| Shipping | | Rs. {{ number_format($order->shipping_cost) }} |
+| Shipping | | {{ $order->shipping_cost > 0 ? 'Rs. ' . number_format($order->shipping_cost) : 'Free' }} |
+@if($order->tax_amount > 0)
+| Tax / GST | | Rs. {{ number_format($order->tax_amount) }} |
+@endif
 | **Total** | | **Rs. {{ number_format($order->total) }}** |
 @endcomponent
 
@@ -28,8 +31,8 @@ Thank you for shopping with **Sara & Issac**. We have received your order and it
 {{ $order->shipping_province }}
 Phone: {{ $order->customer->phone }}
 
-If you have any questions about your order, you can reply directly to this email or reach us on WhatsApp.
+If you have any questions about your order, you can reply directly to this email or reach us on WhatsApp at +{{ \App\Models\Setting::getWhatsAppNumber() }}.
 
 Thanks,<br>
-{{ config('app.name') }}
+{{ \App\Models\Setting::get('site_title', 'Sara & Issac') }}
 </x-mail::message>

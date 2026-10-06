@@ -248,7 +248,7 @@
                                         View Piece
                                     </a>
                                     {{-- WhatsApp Quick Inquire --}}
-                                    <a href="https://wa.me/{{ \App\Models\Setting::get('contact_whatsapp', '923117263637') }}?text=Hello!%20I%20am%20interested%20in%20{{ urlencode($product->name) }}%20(Rs.%20{{ number_format($product->price) }}).%20Can%20you%20share%20more%20details?"
+                                    <a href="{{ \App\Models\Setting::getWhatsAppLink('Hello! I am interested in ' . $product->name . ' (Rs. ' . number_format($product->price) . '). Link: ' . route('store.product', $product->slug)) }}"
                                        target="_blank"
                                        rel="noopener"
                                        aria-label="Inquire about {{ $product->name }} on WhatsApp"

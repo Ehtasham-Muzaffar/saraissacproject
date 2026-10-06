@@ -13,7 +13,10 @@
 <section class="py-10 sm:py-16 bg-white min-h-[60vh]">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
-        <form action="{{ route('store.checkout.store') }}" method="POST" class="flex flex-col lg:flex-row gap-10 lg:gap-16 items-start" x-data="{ paymentMethod: '{{ $settings['cod_enabled'] ? 'cod' : ($settings['jazzcash_enabled'] ? 'jazzcash' : 'cod') }}' }">
+        @php
+            $defaultMethod = $settings['cod_enabled'] ? 'cod' : ($settings['jazzcash_enabled'] ? 'jazzcash' : ($settings['bank_enabled'] ? 'bank_transfer' : ($settings['easypaisa_enabled'] ? 'easypaisa' : 'cod')));
+        @endphp
+        <form action="{{ route('store.checkout.store') }}" method="POST" class="flex flex-col lg:flex-row gap-10 lg:gap-16 items-start" x-data="{ paymentMethod: '{{ $defaultMethod }}' }">
             @csrf
             
             {{-- LEFT: CHECKOUT FORM --}}
@@ -164,6 +167,12 @@
                                             <p>IBAN: <strong>{{ $settings['bank_iban'] }}</strong></p>
                                         @endif
                                         <p class="mt-2 text-xs italic text-gray-500">{{ $settings['bank_instructions'] }}</p>
+                                        
+                                        <div class="pt-2">
+                                            <label class="block text-xs font-semibold text-gray-700 mb-1">Bank Reference / TID (Optional):</label>
+                                            <input type="text" name="transaction_id" placeholder="e.g. FT12345678 or online transfer ref" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-xs focus:ring-emerald-500 focus:border-emerald-500">
+                                            <p class="mt-1 text-[11px] text-gray-400">You can also send transfer receipt on WhatsApp with your Order ID.</p>
+                                        </div>
                                     </div>
                                 </div>
                             </label>

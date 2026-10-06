@@ -169,8 +169,9 @@
                                        onmouseout="this.style.background='transparent'; this.style.color='var(--c-emerald)';">
                                         View Details
                                     </a>
-                                    <a href="https://wa.me/{{ \App\Models\Setting::get('contact_whatsapp', '923117263637') }}?text=Hello!%20I%27m%20interested%20in%20{{ urlencode($item->name) }}."
+                                    <a href="{{ \App\Models\Setting::getWhatsAppLink('Hello! I am interested in ' . $item->name . ' (Rs. ' . number_format($item->sale_price ?: $item->price) . '). Link: ' . route('store.product', $item->slug)) }}"
                                        target="_blank"
+                                       rel="noopener"
                                        class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 transition-all hover:scale-110 hover:shadow-md"
                                        style="background: #25D366;"
                                        title="Inquire on WhatsApp">

@@ -29,6 +29,7 @@
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
     </head>
     <body x-data="{ darkMode: localStorage.getItem('darkMode') === 'true', sidebarOpen: true }" 
           x-init="$watch('darkMode', val => localStorage.setItem('darkMode', val))"

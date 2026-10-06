@@ -88,7 +88,7 @@
 
                 {{-- Contact info --}}
                 <div class="space-y-2">
-                    <a href="https://wa.me/{{ \App\Models\Setting::get('contact_whatsapp', '923117263637') }}"
+                    <a href="{{ \App\Models\Setting::getWhatsAppLink('Hello! I would like to inquire about your store.') }}"
                        target="_blank" rel="noopener"
                        class="flex items-center gap-2.5 text-sm text-white/60 hover:text-green-400 transition-colors">
                         <svg class="w-4 h-4 fill-current flex-shrink-0" viewBox="0 0 24 24">
@@ -236,7 +236,7 @@
                     </a>
 
                     {{-- WhatsApp --}}
-                    <a href="https://wa.me/{{ \App\Models\Setting::get('contact_whatsapp', '923117263637') }}"
+                    <a href="{{ \App\Models\Setting::getWhatsAppLink('Hello! I would like to inquire about your store.') }}"
                        aria-label="WhatsApp"
                        target="_blank" rel="noopener"
                        class="w-9 h-9 rounded-lg flex items-center justify-center transition-all hover:scale-110"

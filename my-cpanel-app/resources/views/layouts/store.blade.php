@@ -320,7 +320,7 @@
     {{-- ════════════════════════════════ --}}
     {{-- FLOATING WHATSAPP FAB BUTTON    --}}
     {{-- ════════════════════════════════ --}}
-    <a href="https://wa.me/{{ \App\Models\Setting::get('contact_whatsapp', '923117263637') }}?text=Hello!%20I%20found%20your%20store%20and%20I%27d%20like%20to%20inquire%20about%20a%20product."
+    <a href="{{ \App\Models\Setting::getWhatsAppLink('Hello! I found your store and I\'d like to inquire about a product.') }}"
        target="_blank"
        rel="noopener noreferrer"
        id="whatsapp-fab"

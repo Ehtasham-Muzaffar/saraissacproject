@@ -50,7 +50,7 @@
                             </div>
                             <div>
                                 <p class="text-white/60 text-[10px] uppercase tracking-[0.2em] mb-1 font-bold">WhatsApp / Phone</p>
-                                <a href="https://wa.me/{{ \App\Models\Setting::get('contact_whatsapp', '923117263637') }}" class="text-lg text-white font-semibold hover:text-gray-200 transition-colors block">{{ \App\Models\Setting::get('contact_phone', '+92 311 7263637') }}</a>
+                                <a href="{{ \App\Models\Setting::getWhatsAppLink('Hello! I would like to inquire about your store.') }}" class="text-lg text-white font-semibold hover:text-gray-200 transition-colors block">{{ \App\Models\Setting::get('contact_phone', '+92 311 7263637') }}</a>
                             </div>
                         </div>
                         

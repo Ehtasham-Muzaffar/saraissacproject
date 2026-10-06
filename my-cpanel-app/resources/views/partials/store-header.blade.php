@@ -456,7 +456,7 @@
     {{-- Drawer Footer --}}
     <div class="px-5 py-5 border-t border-gray-100 space-y-3">
         {{-- WhatsApp CTA --}}
-        <a href="https://wa.me/{{ \App\Models\Setting::get('contact_whatsapp', '923117263637') }}?text=Hi!%20I%27d%20like%20to%20know%20more%20about%20your%20products."
+        <a href="{{ \App\Models\Setting::getWhatsAppLink('Hi! I\'d like to know more about your products.') }}"
            target="_blank"
            rel="noopener"
            @click="mobileMenuOpen = false"

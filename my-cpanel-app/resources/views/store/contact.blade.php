@@ -37,7 +37,7 @@
                         <div>
                             <h3 class="font-bold text-gray-900 mb-1">WhatsApp & Call</h3>
                             <p class="text-sm text-gray-500 mb-2">Our preferred method of contact for instant replies.</p>
-                            <a href="https://wa.me/{{ \App\Models\Setting::get('contact_whatsapp', '923117263637') }}" target="_blank" class="text-emerald-700 font-semibold hover:underline">{{ \App\Models\Setting::get('contact_phone', '+92 311 7263637') }}</a>
+                            <a href="{{ \App\Models\Setting::getWhatsAppLink('Hello! I would like to inquire about your collections.') }}" target="_blank" class="text-emerald-700 font-semibold hover:underline">{{ \App\Models\Setting::get('contact_phone', '+92 311 7263637') }}</a>
                         </div>
                     </div>
 
