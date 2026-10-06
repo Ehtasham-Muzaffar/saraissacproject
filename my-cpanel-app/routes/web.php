@@ -212,3 +212,56 @@ Route::view('profile', 'profile')
     ->name('profile');
 
 require __DIR__.'/auth.php';
+
+/*
+|--------------------------------------------------------------------------
+| One-Click cPanel Setup Route (For Shared Hosting without SSH Terminal)
+| Visit: yourdomain.com/cpanel-setup?key=saraissac2026
+|--------------------------------------------------------------------------
+*/
+Route::get('/cpanel-setup', function (\Illuminate\Http\Request $request) {
+    if ($request->query('key') !== 'saraissac2026') {
+        abort(403, 'Unauthorized. Please supply the correct ?key= parameter.');
+    }
+
+    $log = [];
+
+    // 1. Create storage symlink
+    try {
+        $target = storage_path('app/public');
+        $link = public_path('storage');
+        if (!file_exists($link)) {
+            @symlink($target, $link);
+            $log[] = 'Storage link: Created successfully.';
+        } else {
+            $log[] = 'Storage link: Already exists.';
+        }
+    } catch (\Throwable $e) {
+        $log[] = 'Storage link error: ' . $e->getMessage();
+    }
+
+    // 2. Run Migrations
+    try {
+        \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
+        $log[] = 'Migrations: ' . trim(\Illuminate\Support\Facades\Artisan::output());
+    } catch (\Throwable $e) {
+        $log[] = 'Migration error: ' . $e->getMessage();
+    }
+
+    // 3. Clear and optimize caches
+    try {
+        \Illuminate\Support\Facades\Artisan::call('optimize:clear');
+        \Illuminate\Support\Facades\Artisan::call('config:cache');
+        \Illuminate\Support\Facades\Artisan::call('route:cache');
+        \Illuminate\Support\Facades\Artisan::call('view:cache');
+        $log[] = 'Caches: Config, routes, and views compiled for production.';
+    } catch (\Throwable $e) {
+        $log[] = 'Cache error: ' . $e->getMessage();
+    }
+
+    return response()->json([
+        'status' => 'success',
+        'message' => 'cPanel setup tasks completed successfully!',
+        'details' => $log
+    ], 200, [], JSON_PRETTY_PRINT);
+});
