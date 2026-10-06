@@ -58,11 +58,12 @@
             <a href="{{ route('store.home') }}"
                id="site-logo"
                class="flex-shrink-0 flex items-center gap-2 group"
-               aria-label="Sara &amp; Issac Home">
-                <img src="/images/meenu-logo.jpg"
-                     alt="Sara &amp; Issac Logo"
+               aria-label="{{ \App\Models\Setting::get('site_title', 'Sara & Issac') }} Home">
+                <img src="{{ \App\Models\Setting::get('site_logo', '/images/meenu-logo.jpg') }}"
+                     alt="{{ \App\Models\Setting::get('site_title', 'Sara & Issac') }}"
                      class="h-12 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
-                     loading="eager">
+                     loading="eager"
+                     onerror="this.src='/images/meenu-logo.jpg'">
             </a>
 
             {{-- ══ DESKTOP NAVIGATION ═════════════════════════════════ --}}
@@ -350,10 +351,11 @@
         <a href="{{ route('store.home') }}"
            @click="mobileMenuOpen = false"
            class="flex items-center gap-2">
-            <img src="/images/meenu-logo.jpg"
-                 alt="Sara &amp; Issac"
+            <img src="{{ \App\Models\Setting::get('site_logo', '/images/meenu-logo.jpg') }}"
+                 alt="{{ \App\Models\Setting::get('site_title', 'Sara & Issac') }}"
                  class="h-10 w-auto object-contain rounded"
-                 loading="lazy">
+                 loading="lazy"
+                 onerror="this.src='/images/meenu-logo.jpg'">
         </a>
         <button @click="mobileMenuOpen = false"
                 aria-label="Close menu"

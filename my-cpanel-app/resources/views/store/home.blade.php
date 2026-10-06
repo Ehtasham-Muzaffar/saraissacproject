@@ -303,121 +303,43 @@
                 @endforeach
 
             @else
-                {{-- ── DUMMY/FALLBACK PRODUCT CARDS (shown if DB is empty) ──── --}}
-                @php
-                    $dummyProducts = [
-                        [
-                            'name'     => 'Ivory Zari Silk Suit',
-                            'price'    => '12,500',
-                            'category' => 'Clothes',
-                            'badge'    => 'New Arrival',
-                            'img'      => '/images/product-silk-suit.png',
-                            'slug'     => 'ivory-zari-silk-suit',
-                        ],
-                        [
-                            'name'     => 'Kundan Emerald Choker Set',
-                            'price'    => '24,800',
-                            'category' => 'Jewelry',
-                            'badge'    => 'Bestseller',
-                            'img'      => '/images/product-gold-necklace.png',
-                            'slug'     => 'kundan-emerald-choker',
-                        ],
-                        [
-                            'name'     => 'Rose Chikankari Lawn Suit',
-                            'price'    => '6,990',
-                            'category' => 'Clothes',
-                            'badge'    => 'Summer 2026',
-                            'img'      => '/images/product-lawn-suit.png',
-                            'slug'     => 'rose-chikankari-lawn-suit',
-                        ],
-                        [
-                            'name'     => 'Pearl Gold Jhumka Earrings',
-                            'price'    => '8,400',
-                            'category' => 'Jewelry',
-                            'badge'    => 'Limited Edition',
-                            'img'      => '/images/product-jhumka-earrings.png',
-                            'slug'     => 'pearl-gold-jhumka-earrings',
-                        ],
-                    ];
-                @endphp
+                {{-- ── LUXURY NEW COLLECTION STATE (shown when catalog is empty) ──── --}}
+                <div class="col-span-full">
+                    <div class="rounded-3xl p-12 md:p-16 text-center border border-emerald-100 shadow-xl relative overflow-hidden bg-white">
+                        <div class="absolute -right-16 -top-16 w-64 h-64 rounded-full opacity-10" style="background: var(--c-gold);"></div>
+                        <div class="absolute -left-16 -bottom-16 w-64 h-64 rounded-full opacity-5" style="background: var(--c-emerald);"></div>
 
-                @foreach($dummyProducts as $dummy)
-                    <article class="product-card group bg-white rounded-2xl overflow-hidden border border-gray-100 flex flex-col scroll-reveal">
-
-                        {{-- Product Image --}}
-                        <div class="relative aspect-[3/4] overflow-hidden bg-gray-50">
-                            <img src="{{ $dummy['img'] }}"
-                                 alt="{{ $dummy['name'] }}"
-                                 class="card-image w-full h-full object-cover"
-                                 loading="lazy">
-
-                            {{-- Badge --}}
-                            <span class="absolute top-3 left-3 text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full"
-                                  style="background: rgba(6,78,59,0.9); color: #D4AF37; backdrop-filter: blur(8px);">
-                                {{ $dummy['badge'] }}
+                        <div class="relative z-10 max-w-2xl mx-auto">
+                            <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-[0.25em] mb-6"
+                                  style="background: var(--c-gold-lt); color: var(--c-gold-dk);">
+                                <span class="w-2 h-2 rounded-full animate-pulse" style="background: var(--c-gold);"></span>
+                                Exclusive Curation
                             </span>
-
-                            {{-- Overlay with Quick Actions --}}
-                            <div class="card-overlay absolute inset-0 bg-black/20 flex items-end justify-center pb-5 px-4">
-                                <div class="flex gap-2 w-full">
-                                    <a href="{{ route('store.shop') }}"
-                                       class="flex-1 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wide text-center transition-all"
-                                       style="background: white; color: var(--c-emerald);">
-                                        View Piece
-                                    </a>
-                                    <a href="https://wa.me/{{ \App\Models\Setting::get('contact_whatsapp', '923117263637') }}?text=Hello!%20I%20am%20interested%20in%20{{ urlencode($dummy['name']) }}%20(Rs.%20{{ urlencode($dummy['price']) }}).%20Can%20you%20share%20more%20details?"
-                                       target="_blank"
-                                       rel="noopener"
-                                       aria-label="Inquire about {{ $dummy['name'] }} on WhatsApp"
-                                       class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 transition-all hover:scale-110"
-                                       style="background: #25D366;"
-                                       title="Inquire on WhatsApp">
-                                        <svg class="w-5 h-5 fill-white" viewBox="0 0 24 24">
-                                            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
-                                        </svg>
-                                    </a>
-                                </div>
-                            </div>
-                        </div>
-
-                        {{-- Product Info --}}
-                        <div class="p-5 flex flex-col flex-1">
-                            <div class="flex-1">
-                                <p class="text-xs text-gray-400 uppercase tracking-wider mb-1 font-display">
-                                    {{ $dummy['category'] }}
-                                </p>
-                                <h3 class="font-heading text-lg font-semibold text-gray-900 line-clamp-1 group-hover:text-emerald-700 transition-colors mb-1">
-                                    {{ $dummy['name'] }}
-                                </h3>
-                                <p class="font-bold text-lg mb-4" style="color: var(--c-emerald);">
-                                    Rs. {{ $dummy['price'] }}
-                                </p>
-                            </div>
-                            {{-- Bottom Action Row --}}
-                            <div class="flex items-center gap-2 mt-auto">
-                                <a href="{{ route('store.shop') }}"
-                                   class="flex-1 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-center transition-all border-2"
-                                   style="border-color: var(--c-emerald); color: var(--c-emerald);"
-                                   onmouseover="this.style.background='var(--c-emerald)'; this.style.color='white';"
-                                   onmouseout="this.style.background='transparent'; this.style.color='var(--c-emerald)';">
-                                    View Piece
-                                </a>
-                                {{-- WhatsApp Inline Button --}}
-                                <a href="https://wa.me/{{ \App\Models\Setting::get('contact_whatsapp', '923117263637') }}?text=Hello!%20I%27m%20interested%20in%20{{ urlencode($dummy['name']) }}%20(Rs.%20{{ urlencode($dummy['price']) }})."
+                            <h3 class="font-heading text-3xl sm:text-4xl font-bold text-gray-900 mb-4">
+                                New Season Collection Unveiling Soon
+                            </h3>
+                            <p class="font-body text-gray-600 text-sm sm:text-base leading-relaxed mb-8">
+                                Our artisans are currently preparing our next line of bespoke luxury pret and handcrafted jewelry. Contact our concierge on WhatsApp for preview access or custom design requests.
+                            </p>
+                            <div class="flex flex-wrap items-center justify-center gap-4">
+                                <a href="https://wa.me/{{ \App\Models\Setting::get('contact_whatsapp', '923117263637') }}?text={{ urlencode('Hello! I would like to inquire about your new arrivals and custom collections.') }}"
                                    target="_blank"
                                    rel="noopener"
-                                   aria-label="Inquire on WhatsApp"
-                                   class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 transition-all hover:scale-110 hover:shadow-md"
-                                   style="background: #25D366;"
-                                   title="Inquire on WhatsApp">
+                                   class="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl font-bold text-white text-xs uppercase tracking-widest shadow-lg hover:shadow-xl transition-all"
+                                   style="background: #25D366;">
                                     <svg class="w-5 h-5 fill-white" viewBox="0 0 24 24">
                                         <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
                                     </svg>
+                                    Chat with Concierge
+                                </a>
+                                <a href="{{ route('store.contact') }}"
+                                   class="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl font-bold text-xs uppercase tracking-widest border border-gray-200 text-gray-700 hover:border-emerald-600 hover:text-emerald-700 transition-all bg-white">
+                                    Contact Us
                                 </a>
                             </div>
                         </div>
-                    </article>
-                @endforeach
+                    </div>
+                </div>
             @endif
         </div>
 

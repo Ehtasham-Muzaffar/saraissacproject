@@ -66,11 +66,12 @@
             {{-- ── Column 1: Brand ─────────────────────────────────── --}}
             <div class="sm:col-span-2 lg:col-span-1">
                 <div class="flex items-center gap-3 mb-5">
-                    <img src="/images/meenu-logo.jpg"
-                         alt="Sara &amp; Issac Logo"
+                    <img src="{{ \App\Models\Setting::get('site_logo', '/images/meenu-logo.jpg') }}"
+                         alt="{{ \App\Models\Setting::get('site_title', 'Sara & Issac') }}"
                          class="h-14 w-auto object-contain rounded-lg"
                          style="background: rgba(255,255,255,0.1);"
-                         loading="lazy">
+                         loading="lazy"
+                         onerror="this.src='/images/meenu-logo.jpg'">
                 </div>
                 <p class="text-white/55 text-sm leading-relaxed mb-6 max-w-xs">
                     A curated destination for premium Pakistani fashion — from exquisite handcrafted jewelry to

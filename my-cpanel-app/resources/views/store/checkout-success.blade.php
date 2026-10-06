@@ -52,6 +52,20 @@
                     </div>
                 @endif
                 <div class="flex justify-between items-center text-sm pt-2 border-t border-gray-200">
+                    <span class="text-gray-500">Subtotal</span>
+                    <span class="font-medium text-gray-900">Rs. {{ number_format($order->subtotal) }}</span>
+                </div>
+                <div class="flex justify-between items-center text-sm">
+                    <span class="text-gray-500">Shipping</span>
+                    <span class="font-medium {{ $order->shipping_cost == 0 ? 'text-emerald-700 font-semibold' : 'text-gray-900' }}">{{ $order->shipping_cost > 0 ? 'Rs. ' . number_format($order->shipping_cost) : 'Free' }}</span>
+                </div>
+                @if($order->tax_amount > 0)
+                    <div class="flex justify-between items-center text-sm">
+                        <span class="text-gray-500">GST / Tax</span>
+                        <span class="font-medium text-gray-900">Rs. {{ number_format($order->tax_amount) }}</span>
+                    </div>
+                @endif
+                <div class="flex justify-between items-center text-sm pt-2 border-t border-gray-200">
                     <span class="text-gray-500 font-semibold">Total Payable</span>
                     <span class="font-bold text-emerald-800 text-xl">Rs. {{ number_format($order->total) }}</span>
                 </div>

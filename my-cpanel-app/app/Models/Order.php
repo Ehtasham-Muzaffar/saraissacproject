@@ -26,6 +26,7 @@ class Order extends Model
         'verified_at',
         'subtotal',
         'shipping_cost',
+        'tax_amount',
         'discount',
         'total',
         'shipping_address',

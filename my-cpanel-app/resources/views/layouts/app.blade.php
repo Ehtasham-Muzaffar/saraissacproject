@@ -5,13 +5,23 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title>{{ $title ?? 'Sara & Issac — Store Administration' }}</title>
+        @php
+            $adminTitle = \App\Models\Setting::get('site_title', 'Sara & Issac') . ' — Store Administration';
+            $customFavicon = \App\Models\Setting::get('site_favicon');
+        @endphp
+        <title>{{ $title ?? $adminTitle }}</title>
 
         <!-- Favicons -->
-        <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
-        <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
-        <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
-        <link rel="apple-touch-icon" href="{{ asset('favicon.png') }}">
+        @if($customFavicon)
+            <link rel="icon" href="{{ $customFavicon }}">
+            <link rel="shortcut icon" href="{{ $customFavicon }}">
+            <link rel="apple-touch-icon" href="{{ $customFavicon }}">
+        @else
+            <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+            <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
+            <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
+            <link rel="apple-touch-icon" href="{{ asset('favicon.png') }}">
+        @endif
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">

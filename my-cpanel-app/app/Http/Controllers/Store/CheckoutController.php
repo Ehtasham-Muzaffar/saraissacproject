@@ -145,6 +145,7 @@ class CheckoutController extends Controller
                 'transaction_id' => $request->transaction_id ?: null,
                 'subtotal' => $subtotal,
                 'shipping_cost' => $actualShipping,
+                'tax_amount' => $taxCost,
                 'discount' => 0,
                 'total' => $total,
                 'shipping_address' => $request->address,

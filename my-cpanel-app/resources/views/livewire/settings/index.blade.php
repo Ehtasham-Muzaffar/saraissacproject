@@ -1,12 +1,16 @@
 <?php
 
 use Livewire\Volt\Component;
+use Livewire\WithFileUploads;
 use App\Models\Setting;
+use Illuminate\Support\Facades\Storage;
 
 new class extends Component {
-    public string $activeTab = 'general'; // general, payment, shipping, tax, social
+    use WithFileUploads;
 
-    // General
+    public string $activeTab = 'general'; // general, seo, payment, shipping, tax, social
+
+    // General & Branding
     public string $site_title = '';
     public string $site_tagline = '';
     public string $contact_email = '';
@@ -14,6 +18,16 @@ new class extends Component {
     public string $contact_whatsapp = '';
     public string $store_address = '';
     public string $currency_symbol = 'Rs.';
+    public string $site_favicon = '';
+    public string $site_logo = '';
+    public $new_favicon = null;
+    public $new_logo = null;
+
+    // SEO / Meta (WordPress style)
+    public string $meta_title = '';
+    public string $meta_description = '';
+    public string $meta_keywords = '';
+    public string $google_analytics_id = '';
 
     // Payment Methods
     public bool $cod_enabled = true;
@@ -45,6 +59,7 @@ new class extends Component {
     // Tax
     public bool $tax_enabled = false;
     public string $tax_percentage = '0';
+    public string $tax_name = 'Sales Tax / GST';
 
     // Social
     public string $instagram_url = '';
@@ -53,7 +68,7 @@ new class extends Component {
 
     public function mount(): void
     {
-        // General
+        // General & Branding
         $this->site_title = Setting::get('site_title', 'Sara & Issac');
         $this->site_tagline = Setting::get('site_tagline', 'Luxury Pret & Couture');
         $this->contact_email = Setting::get('contact_email', 'info@saraandissac.com');
@@ -61,6 +76,14 @@ new class extends Component {
         $this->contact_whatsapp = Setting::get('contact_whatsapp', '923117263637');
         $this->store_address = Setting::get('store_address', 'Lahore, Punjab, Pakistan');
         $this->currency_symbol = Setting::get('currency_symbol', 'Rs.');
+        $this->site_favicon = Setting::get('site_favicon', '/favicon.png');
+        $this->site_logo = Setting::get('site_logo', '/images/meenu-logo.jpg');
+
+        // SEO
+        $this->meta_title = Setting::get('meta_title', 'Sara & Issac — Premium Pakistani Clothes & Handcrafted Jewelry');
+        $this->meta_description = Setting::get('meta_description', 'Discover premium Pakistani clothing and exquisite handcrafted jewelry. Free shipping across Pakistan on orders above Rs. 5,000.');
+        $this->meta_keywords = Setting::get('meta_keywords', 'Pakistani fashion, luxury clothes, jewelry Pakistan, premium clothing, Sara Issac, bridal jewelry');
+        $this->google_analytics_id = Setting::get('google_analytics_id', '');
 
         // Payments
         $this->cod_enabled = Setting::get('cod_enabled', '1') == '1';
@@ -92,6 +115,7 @@ new class extends Component {
         // Tax
         $this->tax_enabled = Setting::get('tax_enabled', '0') == '1';
         $this->tax_percentage = Setting::get('tax_percentage', '0');
+        $this->tax_name = Setting::get('tax_name', 'Sales Tax / GST');
 
         // Social
         $this->instagram_url = Setting::get('instagram_url', 'https://instagram.com');
@@ -99,8 +123,47 @@ new class extends Component {
         $this->tiktok_url = Setting::get('tiktok_url', 'https://tiktok.com');
     }
 
+    public function removeFavicon(): void
+    {
+        $this->site_favicon = '/favicon.png';
+        $this->new_favicon = null;
+        Setting::set('site_favicon', '/favicon.png', 'branding');
+    }
+
+    public function removeLogo(): void
+    {
+        $this->site_logo = '/images/meenu-logo.jpg';
+        $this->new_logo = null;
+        Setting::set('site_logo', '/images/meenu-logo.jpg', 'branding');
+    }
+
     public function save(): void
     {
+        $this->validate([
+            'new_favicon' => 'nullable|image|max:2048',
+            'new_logo' => 'nullable|image|max:5120',
+            'site_title' => 'required|string|max:100',
+            'tax_percentage' => 'nullable|numeric|min:0|max:100',
+            'shipping_cost' => 'nullable|numeric|min:0',
+            'free_shipping_threshold' => 'nullable|numeric|min:0',
+        ]);
+
+        if ($this->new_favicon) {
+            $path = $this->new_favicon->store('branding', 'public');
+            $this->site_favicon = Storage::url($path);
+            $this->new_favicon = null;
+        }
+
+        if ($this->new_logo) {
+            $path = $this->new_logo->store('branding', 'public');
+            $this->site_logo = Storage::url($path);
+            $this->new_logo = null;
+        }
+
+        // Branding
+        Setting::set('site_favicon', $this->site_favicon, 'branding');
+        Setting::set('site_logo', $this->site_logo, 'branding');
+
         // General
         Setting::set('site_title', $this->site_title, 'general');
         Setting::set('site_tagline', $this->site_tagline, 'general');
@@ -109,6 +172,12 @@ new class extends Component {
         Setting::set('contact_whatsapp', $this->contact_whatsapp, 'general');
         Setting::set('store_address', $this->store_address, 'general');
         Setting::set('currency_symbol', $this->currency_symbol, 'general');
+
+        // SEO
+        Setting::set('meta_title', $this->meta_title, 'seo');
+        Setting::set('meta_description', $this->meta_description, 'seo');
+        Setting::set('meta_keywords', $this->meta_keywords, 'seo');
+        Setting::set('google_analytics_id', $this->google_analytics_id, 'seo');
 
         // Payment
         Setting::set('cod_enabled', $this->cod_enabled ? '1' : '0', 'payment');
@@ -140,13 +209,14 @@ new class extends Component {
         // Tax
         Setting::set('tax_enabled', $this->tax_enabled ? '1' : '0', 'tax');
         Setting::set('tax_percentage', $this->tax_percentage, 'tax');
+        Setting::set('tax_name', $this->tax_name, 'tax');
 
         // Social
         Setting::set('instagram_url', $this->instagram_url, 'social');
         Setting::set('facebook_url', $this->facebook_url, 'social');
         Setting::set('tiktok_url', $this->tiktok_url, 'social');
 
-        session()->flash('success', 'Store settings updated successfully!');
+        session()->flash('success', 'Store settings updated successfully and applied across your storefront!');
     }
 };
 ?>
@@ -156,7 +226,7 @@ new class extends Component {
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700/60">
         <div>
             <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Store Settings</h1>
-            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Configure your store identity, active payment gateways, shipping rules, and tax settings.</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">WordPress-style centralized settings for branding, SEO, payments, shipping, and taxes.</p>
         </div>
         <button wire:click="save" type="button" class="inline-flex items-center justify-center px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm transition hover:shadow">
             <svg class="w-4 h-4 mr-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -174,7 +244,7 @@ new class extends Component {
                 </svg>
                 <span>{{ session('success') }}</span>
             </div>
-            <span class="text-xs text-emerald-600 dark:text-emerald-400 font-semibold">Changes are now live on storefront!</span>
+            <span class="text-xs text-emerald-600 dark:text-emerald-400 font-semibold">Changes are live!</span>
         </div>
     @endif
 
@@ -182,7 +252,11 @@ new class extends Component {
     <div class="flex flex-wrap gap-2 border-b border-gray-200 dark:border-gray-700 pb-2">
         <button type="button" wire:click="$set('activeTab', 'general')" 
                 class="px-4 py-2.5 rounded-xl text-xs font-semibold transition-all {{ $activeTab === 'general' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700' }}">
-            🏪 General Storefront
+            🏪 General & Branding
+        </button>
+        <button type="button" wire:click="$set('activeTab', 'seo')" 
+                class="px-4 py-2.5 rounded-xl text-xs font-semibold transition-all {{ $activeTab === 'seo' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700' }}">
+            🔍 SEO & Meta
         </button>
         <button type="button" wire:click="$set('activeTab', 'payment')" 
                 class="px-4 py-2.5 rounded-xl text-xs font-semibold transition-all {{ $activeTab === 'payment' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700' }}">
@@ -202,12 +276,64 @@ new class extends Component {
         </button>
     </div>
 
-    <!-- TAB 1: General Settings -->
+    <!-- TAB 1: General & Branding -->
     @if ($activeTab === 'general')
         <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700/60 p-6 space-y-6">
-            <h2 class="text-base font-bold text-gray-900 dark:text-white border-b border-gray-100 dark:border-gray-700 pb-3">
-                General Store Identity & Contact
+            <h2 class="text-base font-bold text-gray-900 dark:text-white border-b border-gray-100 dark:border-gray-700 pb-3 flex items-center justify-between">
+                <span>Store Identity & Media Branding</span>
+                <span class="text-xs font-normal text-gray-400">Like WordPress General Settings</span>
             </h2>
+
+            <!-- Favicon and Logo Uploader Strip -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 p-5 bg-gray-50 dark:bg-gray-700/30 rounded-2xl border border-gray-200/70 dark:border-gray-600/50">
+                <!-- Favicon -->
+                <div class="space-y-3">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300">Site Favicon (Browser Tab Icon)</label>
+                    <div class="flex items-center gap-4">
+                        <div class="w-14 h-14 rounded-2xl bg-white border border-gray-200 dark:border-gray-600 flex items-center justify-center p-2 shadow-sm overflow-hidden flex-shrink-0">
+                            @if ($new_favicon)
+                                <img src="{{ $new_favicon->temporaryUrl() }}" class="w-full h-full object-contain">
+                            @elseif ($site_favicon)
+                                <img src="{{ $site_favicon }}" class="w-full h-full object-contain" onerror="this.src='/favicon.png'">
+                            @else
+                                <span class="text-xs text-gray-400">No icon</span>
+                            @endif
+                        </div>
+                        <div class="flex-1 space-y-1.5">
+                            <input type="file" wire:model="new_favicon" accept="image/*" class="text-xs text-gray-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 dark:file:bg-gray-700 dark:file:text-gray-200">
+                            <div wire:loading wire:target="new_favicon" class="text-[11px] text-indigo-600">Uploading preview...</div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" wire:click="removeFavicon" class="text-[11px] text-red-500 hover:underline">Reset to default</button>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-gray-400">Recommended: Square PNG/ICO image (32x32px or 64x64px).</p>
+                </div>
+
+                <!-- Site Logo -->
+                <div class="space-y-3">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300">Header & Brand Logo</label>
+                    <div class="flex items-center gap-4">
+                        <div class="w-24 h-14 rounded-2xl bg-white border border-gray-200 dark:border-gray-600 flex items-center justify-center p-2 shadow-sm overflow-hidden flex-shrink-0">
+                            @if ($new_logo)
+                                <img src="{{ $new_logo->temporaryUrl() }}" class="w-full h-full object-contain">
+                            @elseif ($site_logo)
+                                <img src="{{ $site_logo }}" class="w-full h-full object-contain" onerror="this.src='/images/meenu-logo.jpg'">
+                            @else
+                                <span class="text-xs text-gray-400">No logo</span>
+                            @endif
+                        </div>
+                        <div class="flex-1 space-y-1.5">
+                            <input type="file" wire:model="new_logo" accept="image/*" class="text-xs text-gray-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 dark:file:bg-gray-700 dark:file:text-gray-200">
+                            <div wire:loading wire:target="new_logo" class="text-[11px] text-indigo-600">Uploading preview...</div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" wire:click="removeLogo" class="text-[11px] text-red-500 hover:underline">Reset to default</button>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-gray-400">Appears in navbar, mobile menu, and order notifications.</p>
+                </div>
+            </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div>
@@ -229,7 +355,7 @@ new class extends Component {
                 <div>
                     <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Official WhatsApp Number (With Country Code, e.g. 923117263637)</label>
                     <input type="text" wire:model="contact_whatsapp" class="w-full rounded-xl border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                    <p class="text-[11px] text-gray-400 mt-1">This number receives customer inquiries and order updates directly via WhatsApp.</p>
+                    <p class="text-[11px] text-gray-400 mt-1">This number receives customer inquiries, checkout tracking, and quick chat clicks.</p>
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Currency Symbol</label>
@@ -243,19 +369,64 @@ new class extends Component {
         </div>
     @endif
 
-    <!-- TAB 2: Payment Methods -->
+    <!-- TAB 2: SEO & Meta Settings (WordPress Style) -->
+    @if ($activeTab === 'seo')
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700/60 p-6 space-y-6">
+            <h2 class="text-base font-bold text-gray-900 dark:text-white border-b border-gray-100 dark:border-gray-700 pb-3 flex items-center justify-between">
+                <span>Search Engine Optimization (SEO) & Head Metadata</span>
+                <span class="text-xs font-normal text-gray-400">Yoast / All in One SEO Style</span>
+            </h2>
+
+            <div class="space-y-5">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Meta Title (Page Title in Google & Social Sharing)</label>
+                    <input type="text" wire:model="meta_title" placeholder="Sara & Issac — Premium Pakistani Clothes & Handcrafted Jewelry" class="w-full rounded-xl border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                    <p class="text-[11px] text-gray-400 mt-1">Shown on search engine results and browser tabs.</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Meta Description (Snippet in Search Results)</label>
+                    <textarea wire:model="meta_description" rows="3" placeholder="Discover premium Pakistani clothing and exquisite handcrafted jewelry. Free shipping across Pakistan on orders above Rs. 5,000." class="w-full rounded-xl border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm focus:ring-indigo-500 focus:border-indigo-500"></textarea>
+                    <p class="text-[11px] text-gray-400 mt-1">Recommended length: 140 - 160 characters for optimal Google snippet visibility.</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Meta Keywords (Comma separated)</label>
+                    <input type="text" wire:model="meta_keywords" placeholder="Pakistani fashion, luxury clothes, jewelry Pakistan, pret couture, Sara Issac" class="w-full rounded-xl border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Google Analytics Measurement ID (Optional)</label>
+                    <input type="text" wire:model="google_analytics_id" placeholder="G-XXXXXXXXXX" class="w-full rounded-xl border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                    <p class="text-[11px] text-gray-400 mt-1">If provided, gtag.js tracking code is automatically injected into the storefront header.</p>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    <!-- TAB 3: Payment Methods -->
     @if ($activeTab === 'payment')
         <div class="space-y-6">
+            <div class="p-4 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-200 text-xs flex items-center gap-2">
+                <svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/></svg>
+                <span>Active payment options appear immediately on the customer checkout page with their respective payment instructions and account numbers.</span>
+            </div>
+
             <!-- 1. Cash on Delivery (COD) -->
             <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700/60 p-6 space-y-4">
                 <div class="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-700">
                     <div class="flex items-center gap-3">
-                        <span class="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600">
+                        <span class="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 text-lg">
                             💵
                         </span>
                         <div>
-                            <h3 class="text-sm font-bold text-gray-900 dark:text-white">Cash on Delivery (COD)</h3>
-                            <p class="text-xs text-gray-500">Allow customers to pay upon receiving package at their door.</p>
+                            <div class="flex items-center gap-2">
+                                <h3 class="text-sm font-bold text-gray-900 dark:text-white">Cash on Delivery (COD)</h3>
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ $cod_enabled ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-600' }}">
+                                    {{ $cod_enabled ? 'Active' : 'Disabled' }}
+                                </span>
+                            </div>
+                            <p class="text-xs text-gray-500">Allow customers to pay cash upon receiving package at their door across Pakistan.</p>
                         </div>
                     </div>
                     <label class="relative inline-flex items-center cursor-pointer">
@@ -275,12 +446,17 @@ new class extends Component {
             <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700/60 p-6 space-y-4">
                 <div class="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-700">
                     <div class="flex items-center gap-3">
-                        <span class="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600">
+                        <span class="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 text-lg">
                             📱
                         </span>
                         <div>
-                            <h3 class="text-sm font-bold text-gray-900 dark:text-white">JazzCash Mobile Account</h3>
-                            <p class="text-xs text-gray-500">Accept direct mobile wallet payments with automated proof requests.</p>
+                            <div class="flex items-center gap-2">
+                                <h3 class="text-sm font-bold text-gray-900 dark:text-white">JazzCash Mobile Account</h3>
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ $jazzcash_enabled ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-600' }}">
+                                    {{ $jazzcash_enabled ? 'Active' : 'Disabled' }}
+                                </span>
+                            </div>
+                            <p class="text-xs text-gray-500">Accept direct mobile wallet payments with optional Transaction ID verification.</p>
                         </div>
                     </div>
                     <label class="relative inline-flex items-center cursor-pointer">
@@ -306,11 +482,11 @@ new class extends Component {
                 @endif
             </div>
 
-            <!-- 3. Direct Bank Transfer (Disabled by default, toggleable anytime) -->
+            <!-- 3. Direct Bank Transfer -->
             <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700/60 p-6 space-y-4">
                 <div class="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-700">
                     <div class="flex items-center gap-3">
-                        <span class="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600">
+                        <span class="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 text-lg">
                             🏦
                         </span>
                         <div>
@@ -354,11 +530,11 @@ new class extends Component {
                 @endif
             </div>
 
-            <!-- 4. EasyPaisa (Future option) -->
+            <!-- 4. EasyPaisa -->
             <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700/60 p-6 space-y-4">
                 <div class="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-700">
                     <div class="flex items-center gap-3">
-                        <span class="p-2.5 rounded-xl bg-green-50 dark:bg-green-950/40 text-green-600">
+                        <span class="p-2.5 rounded-xl bg-green-50 dark:bg-green-950/40 text-green-600 text-lg">
                             💳
                         </span>
                         <div>
@@ -386,37 +562,41 @@ new class extends Component {
                             <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">EasyPaisa Account Number</label>
                             <input type="text" wire:model="easypaisa_number" class="w-full rounded-xl border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm">
                         </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Payment Instructions shown to Customer</label>
+                            <textarea wire:model="easypaisa_instructions" rows="2" class="w-full rounded-xl border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm"></textarea>
+                        </div>
                     </div>
                 @endif
             </div>
         </div>
     @endif
 
-    <!-- TAB 3: Shipping & Delivery -->
+    <!-- TAB 4: Shipping & Delivery -->
     @if ($activeTab === 'shipping')
         <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700/60 p-6 space-y-6">
             <h2 class="text-base font-bold text-gray-900 dark:text-white border-b border-gray-100 dark:border-gray-700 pb-3">
-                Shipping Rules & Courier Timelines
+                Shipping Rates & Delivery Configuration
             </h2>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div>
                     <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Standard Flat Shipping Fee (PKR)</label>
                     <input type="number" wire:model="shipping_cost" class="w-full rounded-xl border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                    <p class="text-[11px] text-gray-400 mt-1">Default nationwide courier delivery fee per order.</p>
+                    <p class="text-[11px] text-gray-400 mt-1">Default nationwide courier delivery fee added to checkout order summary.</p>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Estimated Delivery Timeframe Text</label>
+                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Estimated Delivery Timeframe</label>
                     <input type="text" wire:model="delivery_timeframe" placeholder="3 - 5 Business Days" class="w-full rounded-xl border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                    <p class="text-[11px] text-gray-400 mt-1">Displayed in checkout order summary and product pages.</p>
+                    <p class="text-[11px] text-gray-400 mt-1">Displayed on checkout page and order receipts.</p>
                 </div>
 
-                <div class="sm:col-span-2 p-4 rounded-xl bg-gray-50 dark:bg-gray-700/30 border border-gray-200/60 dark:border-gray-600/50 space-y-4">
+                <div class="sm:col-span-2 p-5 rounded-xl bg-gray-50 dark:bg-gray-700/30 border border-gray-200/60 dark:border-gray-600/50 space-y-4">
                     <div class="flex items-center justify-between">
                         <div>
-                            <h3 class="text-sm font-bold text-gray-900 dark:text-white">Free Shipping Incentive</h3>
-                            <p class="text-xs text-gray-500">Automatically waive shipping fee when cart subtotal reaches threshold.</p>
+                            <h3 class="text-sm font-bold text-gray-900 dark:text-white">Free Nationwide Shipping Incentive</h3>
+                            <p class="text-xs text-gray-500">Automatically waive delivery charges when the cart subtotal meets or exceeds the threshold.</p>
                         </div>
                         <label class="relative inline-flex items-center cursor-pointer">
                             <input type="checkbox" wire:model="free_shipping_enabled" class="sr-only peer">
@@ -428,7 +608,7 @@ new class extends Component {
                         <div class="w-full sm:w-1/2">
                             <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Minimum Order Amount for Free Shipping (PKR)</label>
                             <input type="number" wire:model="free_shipping_threshold" placeholder="5000" class="w-full rounded-xl border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                            <p class="text-[11px] text-gray-400 mt-1">Orders with total equal to or greater than this will get Rs. 0 delivery.</p>
+                            <p class="text-[11px] text-gray-400 mt-1">Customer qualifies for 100% free delivery when cart reaches this subtotal.</p>
                         </div>
                     @endif
                 </div>
@@ -436,7 +616,7 @@ new class extends Component {
         </div>
     @endif
 
-    <!-- TAB 4: Tax Settings -->
+    <!-- TAB 5: Tax & GST -->
     @if ($activeTab === 'tax')
         <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700/60 p-6 space-y-6">
             <h2 class="text-base font-bold text-gray-900 dark:text-white border-b border-gray-100 dark:border-gray-700 pb-3">
@@ -444,10 +624,15 @@ new class extends Component {
             </h2>
 
             <div class="space-y-4">
-                <div class="flex items-center justify-between p-4 rounded-xl bg-gray-50 dark:bg-gray-700/30 border border-gray-200/60 dark:border-gray-600/50">
+                <div class="flex items-center justify-between p-5 rounded-xl bg-gray-50 dark:bg-gray-700/30 border border-gray-200/60 dark:border-gray-600/50">
                     <div>
-                        <h3 class="text-sm font-bold text-gray-900 dark:text-white">Enable Sales Tax / GST Calculation</h3>
-                        <p class="text-xs text-gray-500">When enabled, tax is automatically added as a line item on customer checkouts.</p>
+                        <div class="flex items-center gap-2">
+                            <h3 class="text-sm font-bold text-gray-900 dark:text-white">Enable Sales Tax / GST Calculation</h3>
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ $tax_enabled ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-600' }}">
+                                {{ $tax_enabled ? 'Enabled' : 'Disabled (Tax Free)' }}
+                            </span>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-0.5">When enabled, tax is automatically calculated as a line item on customer checkouts and stored on orders. When disabled, no tax is charged or shown.</p>
                     </div>
                     <label class="relative inline-flex items-center cursor-pointer">
                         <input type="checkbox" wire:model="tax_enabled" class="sr-only peer">
@@ -456,35 +641,41 @@ new class extends Component {
                 </div>
 
                 @if($tax_enabled)
-                    <div class="w-full sm:w-1/2">
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Tax Percentage (%)</label>
-                        <input type="number" step="0.1" wire:model="tax_percentage" placeholder="17" class="w-full rounded-xl border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                        <p class="text-[11px] text-gray-400 mt-1">Calculated as a percentage of the products subtotal.</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-5 bg-amber-50/50 dark:bg-gray-700/40 rounded-xl border border-amber-200/60 dark:border-gray-600">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Tax Label / Name (Shown to Customers)</label>
+                            <input type="text" wire:model="tax_name" placeholder="Sales Tax / GST" class="w-full rounded-xl border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Tax Percentage (%)</label>
+                            <input type="number" step="0.1" wire:model="tax_percentage" placeholder="17" class="w-full rounded-xl border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                            <p class="text-[11px] text-gray-400 mt-1">Calculated as: (Subtotal &times; {{ $tax_percentage ?: '0' }}%) / 100.</p>
+                        </div>
                     </div>
                 @endif
             </div>
         </div>
     @endif
 
-    <!-- TAB 5: Social Media Links -->
+    <!-- TAB 6: Social Media Links -->
     @if ($activeTab === 'social')
         <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700/60 p-6 space-y-6">
             <h2 class="text-base font-bold text-gray-900 dark:text-white border-b border-gray-100 dark:border-gray-700 pb-3">
-                Social Media Profiles
+                Social Media Profiles & Channels
             </h2>
 
             <div class="space-y-4">
                 <div>
                     <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Instagram URL</label>
-                    <input type="url" wire:model="instagram_url" placeholder="https://www.instagram.com/saraandissac" class="w-full rounded-xl border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm">
+                    <input type="url" wire:model="instagram_url" placeholder="https://instagram.com/saraandissac" class="w-full rounded-xl border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm">
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Facebook URL</label>
-                    <input type="url" wire:model="facebook_url" placeholder="https://www.facebook.com/saraandissac" class="w-full rounded-xl border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm">
+                    <input type="url" wire:model="facebook_url" placeholder="https://facebook.com/saraandissac" class="w-full rounded-xl border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm">
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">TikTok URL</label>
-                    <input type="url" wire:model="tiktok_url" placeholder="https://www.tiktok.com/@saraandissac" class="w-full rounded-xl border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm">
+                    <input type="url" wire:model="tiktok_url" placeholder="https://tiktok.com/@saraandissac" class="w-full rounded-xl border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm">
                 </div>
             </div>
         </div>

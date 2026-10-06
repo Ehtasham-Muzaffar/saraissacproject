@@ -14,20 +14,46 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     {{-- SEO Meta --}}
-    <title>@yield('title', $title ?? config('app.name', 'Sara & Issac — Premium Clothes & Jewelry'))</title>
-    <meta name="description" content="{{ $metaDescription ?? 'Discover premium Pakistani clothing and exquisite handcrafted jewelry. Free shipping across Pakistan on orders above Rs. 5,000. Shop the 2026 collection.' }}">
-    <meta name="keywords" content="Pakistani fashion, luxury clothes, jewelry Pakistan, premium clothing, Sara Issac, bridal jewelry Pakistan, designer lawn suits">
+    @php
+        $siteTitle = \App\Models\Setting::get('site_title', 'Sara & Issac');
+        $siteTagline = \App\Models\Setting::get('site_tagline', 'Luxury Pret & Handcrafted Jewelry');
+        $defaultMetaTitle = \App\Models\Setting::get('meta_title', $siteTitle . ' — ' . $siteTagline);
+        $defaultMetaDesc = \App\Models\Setting::get('meta_description', 'Discover premium Pakistani clothing and exquisite handcrafted jewelry. Free shipping across Pakistan on orders above Rs. 5,000.');
+        $defaultKeywords = \App\Models\Setting::get('meta_keywords', 'Pakistani fashion, luxury clothes, jewelry Pakistan, premium clothing, Sara Issac, bridal jewelry');
+        $customFavicon = \App\Models\Setting::get('site_favicon');
+        $gaId = \App\Models\Setting::get('google_analytics_id');
+    @endphp
+    <title>@yield('title', $title ?? $defaultMetaTitle)</title>
+    <meta name="description" content="@yield('meta_description', $metaDescription ?? $defaultMetaDesc)">
+    <meta name="keywords" content="@yield('meta_keywords', $defaultKeywords)">
     <meta name="robots" content="index, follow">
-    <meta property="og:title" content="@yield('title', $title ?? config('app.name'))">
-    <meta property="og:description" content="{{ $metaDescription ?? 'Premium Pakistani Clothing & Exquisite Jewelry — Designed for Elegance.' }}">
+    <meta property="og:title" content="@yield('title', $title ?? $defaultMetaTitle)">
+    <meta property="og:description" content="@yield('meta_description', $metaDescription ?? $defaultMetaDesc)">
     <meta property="og:type" content="website">
     <link rel="canonical" href="{{ url()->current() }}">
 
     {{-- Favicons --}}
-    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
-    <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
-    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
-    <link rel="apple-touch-icon" href="{{ asset('favicon.png') }}">
+    @if($customFavicon)
+        <link rel="icon" href="{{ $customFavicon }}">
+        <link rel="shortcut icon" href="{{ $customFavicon }}">
+        <link rel="apple-touch-icon" href="{{ $customFavicon }}">
+    @else
+        <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+        <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
+        <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
+        <link rel="apple-touch-icon" href="{{ asset('favicon.png') }}">
+    @endif
+
+    @if($gaId)
+        <!-- Google tag (gtag.js) -->
+        <script async src="https://www.googletagmanager.com/gtag/js?id={{ $gaId }}"></script>
+        <script>
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+            gtag('config', '{{ $gaId }}');
+        </script>
+    @endif
 
     {{-- Google Fonts: Cinzel (display), Playfair Display (headings), Inter (body) --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">

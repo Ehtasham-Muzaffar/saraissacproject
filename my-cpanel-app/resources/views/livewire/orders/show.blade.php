@@ -98,6 +98,12 @@ new class extends Component {
                         <span class="text-gray-600 dark:text-gray-400">Shipping</span>
                         <span class="font-medium dark:text-white">Rs. {{ number_format($order->shipping_cost, 2) }}</span>
                     </div>
+                    @if($order->tax_amount > 0)
+                    <div class="flex justify-between py-1">
+                        <span class="text-gray-600 dark:text-gray-400">Sales Tax / GST</span>
+                        <span class="font-medium dark:text-white">Rs. {{ number_format($order->tax_amount, 2) }}</span>
+                    </div>
+                    @endif
                     <div class="flex justify-between py-1">
                         <span class="text-gray-600 dark:text-gray-400">Discount</span>
                         <span class="font-medium text-red-500">- Rs. {{ number_format($order->discount, 2) }}</span>
