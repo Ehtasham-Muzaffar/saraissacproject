@@ -480,6 +480,8 @@ Route::get('/cpanel-setup', function (\Illuminate\Http\Request $request) {
                 }
             }
             $log[] = 'Image asset mirror: Successfully verified and mirrored images across public and storage folders.';
+        }
+
         // Copy Google Search Console verification file to public_html root
         $gFile = public_path('google0212a8a33be736b6.html');
         if (file_exists($gFile) && is_dir(base_path('../public_html'))) {
