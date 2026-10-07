@@ -12,8 +12,21 @@ Our design philosophy strictly adheres to ultra-minimalistic elegance. The sleek
 Whether you are seeking a refined look for a high-profile event or an effortlessly chic ensemble for a sophisticated weekend brunch, this piece delivers unparalleled versatility. The soft, airy texture keeps you perfectly comfortable, adapting to your body\'s natural movements. At ' . $brandName . ', we do not just create clothing; we curate confidence. Embrace a new standard of fashion where timeless quality meets contemporary, sleek design. Discover the luxury of feeling as beautiful as you look with this exclusive, high-end creation.';
     
     $productPrice = $product->sale_price ?: ($product->price ?? 12500);
-    $images = isset($product) ? $product->getMedia('images')->map(fn($m) => $m->getUrl())->toArray() : [];
-    if(empty($images)) $images = ['/images/placeholder.jpg', '/images/placeholder.jpg'];
+    $images = [];
+    if (isset($product)) {
+        if ($product->hasMedia('images')) {
+            $images = $product->getMedia('images')->map(function($m) {
+                $u = $m->getUrl();
+                return preg_match('/\/storage\/.*$/', $u, $match) ? $match[0] : $u;
+            })->toArray();
+        }
+        if (empty($images) && !empty($product->image_path)) {
+            $images = [$product->image_path];
+        }
+    }
+    if (empty($images)) {
+        $images = ['/images/product-gold-necklace.png'];
+    }
     $mainImage = $images[0];
 @endphp
 

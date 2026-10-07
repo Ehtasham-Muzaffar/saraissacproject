@@ -246,6 +246,10 @@ Volt::route('/products/{product}/edit', 'products.edit')
     ->middleware(['auth', 'verified'])
     ->name('products.edit');
 
+Volt::route('/media', 'media.index')
+    ->middleware(['auth', 'verified'])
+    ->name('media.index');
+
 Volt::route('/orders', 'orders.index')
     ->middleware(['auth', 'verified'])
     ->name('orders.index');
@@ -339,6 +343,14 @@ Route::get('/cpanel-setup', function (\Illuminate\Http\Request $request) {
         $log[] = 'Default categories (Clothes & Pret, Fine Jewelry) verified.';
     } catch (\Throwable $e) {
         $log[] = 'Category seeding error: ' . $e->getMessage();
+    }
+
+    // 5. Sync Existing Images into Media Library
+    try {
+        \App\Models\SiteMedia::syncExistingPublicImages();
+        $log[] = 'Media Library: Auto-synced all public images into site_media table.';
+    } catch (\Throwable $e) {
+        $log[] = 'Media Library sync error: ' . $e->getMessage();
     }
 
     return response()->json([

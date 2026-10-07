@@ -4,7 +4,9 @@ use Livewire\Volt\Component;
 use Livewire\WithFileUploads;
 use App\Models\Product;
 use App\Models\Category;
+use App\Models\SiteMedia;
 use Illuminate\Support\Str;
+
 new class extends Component {
     use WithFileUploads;
 
@@ -12,6 +14,7 @@ new class extends Component {
 
     public function mount(Product $product)
     {
+        SiteMedia::syncExistingPublicImages();
         $this->product = $product;
         $this->name = $product->name;
         $this->slug = $product->slug;
@@ -27,6 +30,10 @@ new class extends Component {
         $this->seo_title = $product->seo_title;
         $this->seo_description = $product->seo_description;
         $this->is_active = $product->is_active;
+
+        if ($product->image_path) {
+            $this->selectedMediaUrls = [$product->image_path];
+        }
 
         foreach($product->variants as $variant) {
             $this->variants[] = [
@@ -56,12 +63,36 @@ new class extends Component {
     
     public $images = [];
     public $variants = [];
+    public $selectedMediaUrls = [];
+    public $showMediaPicker = false;
 
     public function with(): array
     {
         return [
             'categories' => Category::all(),
+            'availableMedia' => SiteMedia::latest()->get(),
         ];
+    }
+
+    public function toggleMediaPicker()
+    {
+        SiteMedia::syncExistingPublicImages();
+        $this->showMediaPicker = !$this->showMediaPicker;
+    }
+
+    public function selectMediaUrl($url)
+    {
+        if (in_array($url, $this->selectedMediaUrls)) {
+            $this->selectedMediaUrls = array_values(array_diff($this->selectedMediaUrls, [$url]));
+        } else {
+            $this->selectedMediaUrls[] = $url;
+        }
+    }
+
+    public function removeSelectedMedia($index)
+    {
+        unset($this->selectedMediaUrls[$index]);
+        $this->selectedMediaUrls = array_values($this->selectedMediaUrls);
     }
 
     public function updatedName($value)
@@ -93,14 +124,17 @@ new class extends Component {
             'price' => 'required|numeric|min:0',
             'sale_price' => 'nullable|numeric|min:0',
             'stock' => 'required|integer|min:0',
-            'images.*' => 'image|max:2048',
+            'images.*' => 'image|max:10240',
         ]);
+
+        $primaryImage = !empty($this->selectedMediaUrls) ? $this->selectedMediaUrls[0] : $this->product->image_path;
 
         $this->product->update([
             'category_id' => $this->category_id,
             'name' => $this->name,
             'slug' => $this->slug,
             'sku' => $this->sku,
+            'image_path' => $primaryImage,
             'description' => $this->description,
             'fabric' => $this->fabric,
             'season' => $this->season,
@@ -113,11 +147,43 @@ new class extends Component {
             'seo_description' => $this->seo_description,
         ]);
 
+        // Attach chosen Media Library photos if not already attached
+        if (!empty($this->selectedMediaUrls)) {
+            foreach ($this->selectedMediaUrls as $mediaUrl) {
+                $fullPath = public_path(ltrim($mediaUrl, '/'));
+                if (file_exists($fullPath)) {
+                    try {
+                        $this->product->copyMedia($fullPath)->toMediaCollection('images');
+                    } catch (\Throwable $e) {}
+                }
+            }
+        }
+
         if (!empty($this->images)) {
             foreach ($this->images as $image) {
-                $this->product->addMedia($image->getRealPath())
-                        ->usingName($image->getClientOriginalName())
-                        ->toMediaCollection('images');
+                try {
+                    $mediaItem = $this->product->addMedia($image->getRealPath())
+                            ->usingName($image->getClientOriginalName())
+                            ->toMediaCollection('images');
+
+                    if (empty($this->product->image_path)) {
+                        $this->product->update(['image_path' => $mediaItem->getUrl()]);
+                    }
+
+                    // Register in SiteMedia library for site-wide reuse
+                    $originalName = $image->getClientOriginalName();
+                    SiteMedia::firstOrCreate(
+                        ['original_name' => $originalName],
+                        [
+                            'filename' => $mediaItem->file_name,
+                            'url' => $mediaItem->getUrl(),
+                            'disk' => 'public',
+                            'mime_type' => $mediaItem->mime_type,
+                            'size' => $mediaItem->size,
+                            'folder' => 'products',
+                        ]
+                    );
+                } catch (\Throwable $e) {}
             }
         }
 
@@ -184,26 +250,52 @@ new class extends Component {
                 </div>
 
                 <!-- Product Media Gallery -->
-                <div class="bg-white dark:bg-gray-800 shadow rounded-lg p-6 space-y-4">
-                    <div class="flex items-center justify-between border-b border-gray-100 dark:border-gray-700 pb-3">
+                <div class="bg-white dark:bg-gray-800 shadow rounded-lg p-6 space-y-5">
+                    <div class="flex items-center justify-between border-b border-gray-100 dark:border-gray-700 pb-4">
                         <div>
                             <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100">Product Media Gallery</h3>
-                            <p class="text-xs text-gray-500 dark:text-gray-400">Manage high-resolution photography displayed on the storefront.</p>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">Choose from Media Library or upload new high-resolution product photography.</p>
                         </div>
-                        <span class="text-xs font-semibold px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">
-                            {{ $product->getMedia('images')->count() }} Images in Gallery
-                        </span>
+                        <button type="button" wire:click="toggleMediaPicker" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm transition">
+                            <span>🖼️</span> Choose from Media Library
+                        </button>
                     </div>
 
-                    {{-- Existing Gallery Images --}}
+                    {{-- Selected from Media Library Preview --}}
+                    @if(!empty($selectedMediaUrls))
+                        <div class="p-3.5 bg-indigo-50/50 dark:bg-indigo-950/20 rounded-xl border border-indigo-100 dark:border-indigo-900/50">
+                            <span class="text-xs font-semibold text-indigo-700 dark:text-indigo-300 block mb-2">
+                                Selected from Media Library ({{ count($selectedMediaUrls) }} photos):
+                            </span>
+                            <div class="grid grid-cols-4 sm:grid-cols-6 gap-2.5">
+                                @foreach($selectedMediaUrls as $idx => $mUrl)
+                                    <div class="relative group rounded-xl overflow-hidden border-2 border-indigo-500 aspect-square shadow-sm bg-white">
+                                        <img src="{{ $mUrl }}" class="w-full h-full object-cover">
+                                        <button type="button" wire:click="removeSelectedMedia({{ $idx }})"
+                                                title="Remove photo"
+                                                class="absolute top-1 right-1 w-5 h-5 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center opacity-90 hover:opacity-100 shadow">
+                                            ✕
+                                        </button>
+                                        @if($idx === 0)
+                                            <span class="absolute bottom-1 left-1 text-[9px] font-bold bg-indigo-600 text-white px-1.5 py-0.5 rounded shadow">
+                                                Primary
+                                            </span>
+                                        @endif
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
+
+                    {{-- Existing Gallery Images in Spatie Media --}}
                     @if($product->getMedia('images')->count() > 0)
                         <div>
-                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">Current Gallery Images</label>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">Current Gallery Images ({{ $product->getMedia('images')->count() }})</label>
                             <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
                                 @foreach($product->getMedia('images') as $index => $media)
                                     <div class="relative group rounded-xl overflow-hidden border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 aspect-square">
                                         <img src="{{ $media->getUrl() }}" alt="{{ $product->name }}" class="w-full h-full object-cover">
-                                        @if($index === 0)
+                                        @if($index === 0 && empty($selectedMediaUrls))
                                             <span class="absolute top-2 left-2 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-600 text-white shadow">
                                                 Main Photo
                                             </span>
@@ -219,11 +311,11 @@ new class extends Component {
                         </div>
                     @endif
 
-                    {{-- Add New Photos --}}
+                    {{-- Add New Photos from Device --}}
                     <div class="pt-2">
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Upload Additional Photos</label>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Upload Additional Photos from Computer</label>
                         <input type="file" wire:model="images" multiple class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 dark:text-gray-300">
-                        <p class="text-[11px] text-gray-400 mt-1">Select one or multiple images (JPG, PNG, WebP up to 2MB each).</p>
+                        <p class="text-[11px] text-gray-400 mt-1">Select one or multiple images (JPG, PNG, WebP up to 10MB each).</p>
                         @error('images.*') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
                         
                         <div wire:loading wire:target="images" class="text-xs text-indigo-600 font-semibold mt-2">
@@ -232,7 +324,7 @@ new class extends Component {
 
                         @if ($images)
                             <div class="mt-3">
-                                <span class="text-xs font-semibold text-gray-600 dark:text-gray-400 block mb-1.5">New Photos (Click Save to finalize):</span>
+                                <span class="text-xs font-semibold text-gray-600 dark:text-gray-400 block mb-1.5">New Photos (Click Save Product to finalize):</span>
                                 <div class="grid grid-cols-4 sm:grid-cols-6 gap-2">
                                     @foreach ($images as $img)
                                         <div class="relative rounded-lg overflow-hidden border border-indigo-300 aspect-square">
@@ -366,4 +458,57 @@ new class extends Component {
             </button>
         </div>
     </form>
+
+    {{-- Media Library Picker Modal --}}
+    @if($showMediaPicker)
+        <div class="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white dark:bg-gray-800 rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-gray-100 dark:border-gray-700 overflow-hidden">
+                <div class="p-5 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between">
+                    <div>
+                        <h3 class="font-bold text-base text-gray-900 dark:text-white">Choose from Media Library</h3>
+                        <p class="text-xs text-gray-500">Click photos to toggle selection for this product.</p>
+                    </div>
+                    <button type="button" wire:click="toggleMediaPicker" class="w-8 h-8 rounded-full bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 flex items-center justify-center font-bold text-xs">
+                        ✕
+                    </button>
+                </div>
+
+                <div class="p-5 overflow-y-auto flex-1">
+                    @if($availableMedia->isEmpty())
+                        <div class="py-12 text-center text-gray-400">
+                            <p class="text-sm">No images currently in Media Library.</p>
+                            <a href="{{ route('media.index') }}" target="_blank" class="text-xs text-indigo-600 hover:underline mt-2 inline-block">Upload photos in Media Library &rarr;</a>
+                        </div>
+                    @else
+                        <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
+                            @foreach($availableMedia as $mediaItem)
+                                @php $isSelected = in_array($mediaItem->url, $selectedMediaUrls); @endphp
+                                <div wire:click="selectMediaUrl('{{ $mediaItem->url }}')"
+                                     class="relative group rounded-xl overflow-hidden border-2 cursor-pointer aspect-square transition-all {{ $isSelected ? 'border-indigo-600 ring-2 ring-indigo-500 ring-offset-2' : 'border-gray-200 dark:border-gray-700 hover:border-gray-400' }}">
+                                    <img src="{{ $mediaItem->url }}" class="w-full h-full object-cover">
+                                    @if($isSelected)
+                                        <div class="absolute inset-0 bg-indigo-600/30 flex items-center justify-center">
+                                            <span class="w-6 h-6 rounded-full bg-indigo-600 text-white flex items-center justify-center text-xs font-bold shadow">✓</span>
+                                        </div>
+                                    @endif
+                                    <div class="absolute bottom-0 inset-x-0 p-1 bg-black/60 text-white text-[9px] truncate">
+                                        {{ $mediaItem->original_name ?? $mediaItem->filename }}
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+
+                <div class="p-4 bg-gray-50 dark:bg-gray-900 border-t border-gray-100 dark:border-gray-700 flex items-center justify-between">
+                    <span class="text-xs text-gray-500">
+                        {{ count($selectedMediaUrls) }} photos selected
+                    </span>
+                    <button type="button" wire:click="toggleMediaPicker" class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700">
+                        Done Selecting
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
 </div>

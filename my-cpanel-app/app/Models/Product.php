@@ -18,6 +18,7 @@ class Product extends Model implements HasMedia
         'name',
         'slug',
         'sku',
+        'image_path',
         'description',
         'fabric',
         'season',
@@ -29,6 +30,30 @@ class Product extends Model implements HasMedia
         'seo_title',
         'seo_description',
     ];
+
+    /**
+     * Get the primary image URL, normalized so it works reliably on both localhost and production
+     */
+    public function getFirstMediaUrl(string $collectionName = 'images', string $conversionName = ''): string
+    {
+        $url = parent::getFirstMediaUrl($collectionName, $conversionName);
+
+        if (!empty($url)) {
+            // Strip scheme + host if it starts with localhost or non-relative domain to guarantee it loads
+            if (preg_match('/\/storage\/.*$/', $url, $matches)) {
+                return $matches[0];
+            }
+            return $url;
+        }
+
+        // Fallback to image_path if chosen from Media Library or seeder
+        return $this->image_path ?? '';
+    }
+
+    public function getImageUrlAttribute(): string
+    {
+        return $this->getFirstMediaUrl('images');
+    }
 
     public function category(): BelongsTo
     {
@@ -45,3 +70,4 @@ class Product extends Model implements HasMedia
         return $this->hasMany(InventoryLog::class);
     }
 }
+
