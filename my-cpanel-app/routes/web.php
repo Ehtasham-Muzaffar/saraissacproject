@@ -278,8 +278,9 @@ require __DIR__.'/auth.php';
 |--------------------------------------------------------------------------
 */
 Route::get('/cpanel-setup', function (\Illuminate\Http\Request $request) {
-    if ($request->query('key') !== 'saraissac2026') {
-        abort(403, 'Unauthorized. Please supply the correct ?key= parameter.');
+    $key = trim($request->query('key', ''), " \t\n\r\0\x0B.");
+    if ($key !== 'saraissac2026' && !(auth()->check() && auth()->user()->isAdmin())) {
+        abort(403, 'Unauthorized. Please supply ?key=saraissac2026');
     }
 
     $log = [];
@@ -471,8 +472,9 @@ Route::get('/cpanel-setup', function (\Illuminate\Http\Request $request) {
 |--------------------------------------------------------------------------
 */
 Route::get('/test-mail', function (\Illuminate\Http\Request $request) {
-    if ($request->query('key') !== 'saraissac2026') {
-        abort(403, 'Unauthorized.');
+    $key = trim($request->query('key', ''), " \t\n\r\0\x0B.");
+    if ($key !== 'saraissac2026' && !(auth()->check() && auth()->user()->isAdmin())) {
+        abort(403, 'Unauthorized. Please supply ?key=saraissac2026');
     }
 
     try {
@@ -508,8 +510,9 @@ Route::get('/test-mail', function (\Illuminate\Http\Request $request) {
 |--------------------------------------------------------------------------
 */
 Route::get('/fix-storage-link', function (\Illuminate\Http\Request $request) {
-    if ($request->query('key') !== 'saraissac2026') {
-        abort(403, 'Unauthorized.');
+    $key = trim($request->query('key', ''), " \t\n\r\0\x0B.");
+    if ($key !== 'saraissac2026' && !(auth()->check() && auth()->user()->isAdmin())) {
+        abort(403, 'Unauthorized. Please supply ?key=saraissac2026');
     }
 
     $target = storage_path('app/public');
