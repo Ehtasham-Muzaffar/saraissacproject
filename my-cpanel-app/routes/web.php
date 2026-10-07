@@ -226,60 +226,28 @@ Route::prefix('/')->name('store.')->group(function () {
 | ADMIN / DASHBOARD ROUTES (Auth Protected)
 |--------------------------------------------------------------------------
 */
-Volt::route('dashboard', 'dashboard')
-    ->middleware(['auth', 'verified'])
-    ->name('dashboard');
+Route::middleware(['auth', 'admin'])->group(function () {
+    Volt::route('dashboard', 'dashboard')->name('dashboard');
 
-Volt::route('/categories', 'categories.index')
-    ->middleware(['auth', 'verified'])
-    ->name('categories.index');
+    Volt::route('/categories', 'categories.index')->name('categories.index');
 
-Volt::route('/products', 'products.index')
-    ->middleware(['auth', 'verified'])
-    ->name('products.index');
+    Volt::route('/products', 'products.index')->name('products.index');
+    Volt::route('/products/create', 'products.create')->name('products.create');
+    Volt::route('/products/{product}/edit', 'products.edit')->name('products.edit');
 
-Volt::route('/products/create', 'products.create')
-    ->middleware(['auth', 'verified'])
-    ->name('products.create');
+    Volt::route('/media', 'media.index')->name('media.index');
+    Route::redirect('/admin/media', '/media');
+    Route::redirect('/dashboard/media', '/media');
 
-Volt::route('/products/{product}/edit', 'products.edit')
-    ->middleware(['auth', 'verified'])
-    ->name('products.edit');
+    Volt::route('/orders', 'orders.index')->name('orders.index');
+    Volt::route('/orders/{order}', 'orders.show')->name('orders.show');
 
-Volt::route('/media', 'media.index')
-    ->middleware(['auth', 'verified'])
-    ->name('media.index');
-
-Route::redirect('/admin/media', '/media')->middleware(['auth', 'verified']);
-Route::redirect('/dashboard/media', '/media')->middleware(['auth', 'verified']);
-
-Volt::route('/orders', 'orders.index')
-    ->middleware(['auth', 'verified'])
-    ->name('orders.index');
-
-Volt::route('/reports', 'reports.index')
-    ->middleware(['auth', 'verified'])
-    ->name('reports.index');
-
-Volt::route('/orders/{order}', 'orders.show')
-    ->middleware(['auth', 'verified'])
-    ->name('orders.show');
-
-Volt::route('/customers', 'customers.index')
-    ->middleware(['auth', 'verified'])
-    ->name('customers.index');
-
-Volt::route('/inventory', 'inventory.index')
-    ->middleware(['auth', 'verified'])
-    ->name('inventory.index');
-
-Volt::route('/coupons', 'coupons.index')
-    ->middleware(['auth', 'verified'])
-    ->name('coupons.index');
-
-Volt::route('/settings', 'settings.index')
-    ->middleware(['auth', 'verified'])
-    ->name('settings.index');
+    Volt::route('/reports', 'reports.index')->name('reports.index');
+    Volt::route('/customers', 'customers.index')->name('customers.index');
+    Volt::route('/inventory', 'inventory.index')->name('inventory.index');
+    Volt::route('/coupons', 'coupons.index')->name('coupons.index');
+    Volt::route('/settings', 'settings.index')->name('settings.index');
+});
 
 Route::view('profile', 'profile')
     ->middleware(['auth'])
@@ -303,12 +271,20 @@ Route::get('/cpanel-setup', function (\Illuminate\Http\Request $request) {
     // 1. Create storage symlink
     try {
         $target = storage_path('app/public');
-        $link = public_path('storage');
-        if (!file_exists($link)) {
-            @symlink($target, $link);
-            $log[] = 'Storage link: Created successfully.';
+        $publicPath = is_dir(base_path('../public_html')) 
+            ? realpath(base_path('../public_html')) 
+            : public_path();
+        $link = $publicPath . '/storage';
+
+        if (is_link($link) || file_exists($link)) {
+            @unlink($link);
+        }
+
+        if (@symlink($target, $link)) {
+            $log[] = 'Storage link: Created successfully at ' . $link;
         } else {
-            $log[] = 'Storage link: Already exists.';
+            \Illuminate\Support\Facades\Artisan::call('storage:link');
+            $log[] = 'Storage link: Created via Artisan::call(storage:link)';
         }
     } catch (\Throwable $e) {
         $log[] = 'Storage link error: ' . $e->getMessage();
@@ -369,3 +345,50 @@ Route::get('/cpanel-setup', function (\Illuminate\Http\Request $request) {
         'details' => $log
     ], 200, [], JSON_PRETTY_PRINT);
 });
+
+/*
+|--------------------------------------------------------------------------
+| Dedicated Storage Symlink Fix Route
+| Visit: yourdomain.com/fix-storage-link?key=saraissac2026
+|--------------------------------------------------------------------------
+*/
+Route::get('/fix-storage-link', function (\Illuminate\Http\Request $request) {
+    if ($request->query('key') !== 'saraissac2026') {
+        abort(403, 'Unauthorized.');
+    }
+
+    $target = storage_path('app/public');
+    $publicPath = is_dir(base_path('../public_html')) 
+        ? realpath(base_path('../public_html')) 
+        : public_path();
+    $link = $publicPath . '/storage';
+
+    if (is_link($link) || file_exists($link)) {
+        @unlink($link);
+    }
+
+    $created = @symlink($target, $link);
+    if (!$created) {
+        \Illuminate\Support\Facades\Artisan::call('storage:link');
+    }
+
+    return response()->json([
+        'status' => (is_link($link) || file_exists($link)) ? 'success' : 'fallback_active',
+        'link_path' => $link,
+        'target_path' => $target,
+        'storage_accessible' => is_link($link) || file_exists($link),
+    ]);
+});
+
+/*
+|--------------------------------------------------------------------------
+| Fallback Route to Stream Storage Media if symlinks are disabled by Host
+|--------------------------------------------------------------------------
+*/
+Route::get('/storage/{path}', function ($path) {
+    $fullPath = storage_path('app/public/' . $path);
+    if (!file_exists($fullPath)) {
+        abort(404);
+    }
+    return response()->file($fullPath);
+})->where('path', '.*');

@@ -15,17 +15,21 @@ class RolesAndPermissionsSeeder extends Seeder
         // Reset cached roles and permissions
         app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
 
-        $superAdmin = Role::create(['name' => 'Super Admin']);
-        $manager = Role::create(['name' => 'Manager']);
-        $orderProcessor = Role::create(['name' => 'Order Processor']);
-        $paymentVerifier = Role::create(['name' => 'Payment Verifier']);
+        $superAdmin = Role::firstOrCreate(['name' => 'Super Admin']);
+        $manager = Role::firstOrCreate(['name' => 'Manager']);
+        $orderProcessor = Role::firstOrCreate(['name' => 'Order Processor']);
+        $paymentVerifier = Role::firstOrCreate(['name' => 'Payment Verifier']);
 
         // Create a default Super Admin user
-        $user = User::factory()->create([
-            'name' => 'Super Admin',
-            'email' => 'admin@example.com',
-            'password' => bcrypt('password'),
-        ]);
+        $user = User::firstOrCreate(
+            ['email' => 'admin@example.com'],
+            [
+                'name' => 'Super Admin',
+                'role' => 'admin',
+                'password' => bcrypt('password'),
+            ]
+        );
+        $user->update(['role' => 'admin']);
         
         $user->assignRole($superAdmin);
     }

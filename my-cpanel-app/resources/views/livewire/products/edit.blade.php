@@ -65,12 +65,21 @@ new class extends Component {
     public $variants = [];
     public $selectedMediaUrls = [];
     public $showMediaPicker = false;
+    public $mediaSearch = '';
 
     public function with(): array
     {
+        $mediaQuery = SiteMedia::query();
+        if (!empty($this->mediaSearch)) {
+            $mediaQuery->where(function ($q) {
+                $q->where('filename', 'like', '%' . $this->mediaSearch . '%')
+                  ->orWhere('original_name', 'like', '%' . $this->mediaSearch . '%');
+            });
+        }
+
         return [
             'categories' => Category::all(),
-            'availableMedia' => SiteMedia::latest()->get(),
+            'availableMedia' => $mediaQuery->latest()->get(),
         ];
     }
 
@@ -471,6 +480,17 @@ new class extends Component {
                     <button type="button" wire:click="toggleMediaPicker" class="w-8 h-8 rounded-full bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 flex items-center justify-center font-bold text-xs">
                         ✕
                     </button>
+                </div>
+
+                {{-- Live Search Bar --}}
+                <div class="px-5 py-3 border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/50">
+                    <div class="relative">
+                        <input type="text" wire:model.live.debounce.300ms="mediaSearch" placeholder="Filter images by filename or title..."
+                               class="w-full text-xs rounded-xl border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-white pl-9 pr-4 py-2 focus:ring-indigo-500 focus:border-indigo-500">
+                        <svg class="w-4 h-4 text-gray-400 absolute left-3 top-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 1114 0z"/>
+                        </svg>
+                    </div>
                 </div>
 
                 <div class="p-5 overflow-y-auto flex-1">

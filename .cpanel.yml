@@ -13,5 +13,5 @@ deployment:
     - /bin/rm -f /home/designby/saraissac_core/bootstrap/cache/routes*.php
     - /bin/rm -f /home/designby/saraissac_core/bootstrap/cache/config*.php
     - /bin/rm -f /home/designby/saraissac_core/bootstrap/cache/compiled.php
-    - php /home/designby/saraissac_core/artisan migrate --force || true
-    - php /home/designby/saraissac_core/artisan optimize:clear || true
+    - php /home/designby/saraissac_core/artisan migrate --force > /dev/null 2>&1 || true
+    - php /home/designby/saraissac_core/artisan optimize:clear > /dev/null 2>&1 || true

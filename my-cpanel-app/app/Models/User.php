@@ -31,7 +31,25 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'role',
     ];
+
+    /**
+     * Check if user is an administrator
+     */
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin'
+            || (method_exists($this, 'hasRole') && ($this->hasRole('Super Admin') || $this->hasRole('Manager')));
+    }
+
+    /**
+     * Check if user is a standard customer
+     */
+    public function isUser(): bool
+    {
+        return $this->role === 'user';
+    }
 
     /**
      * The attributes that should be hidden for serialization.
