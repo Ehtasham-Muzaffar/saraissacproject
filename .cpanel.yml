@@ -1,13 +1,11 @@
 ---
 deployment:
   tasks:
-    - export COREPATH=/home/designby/saraissac_core/
-    - export PUBLICPATH=/home/designby/public_html/
-    - /bin/cp -R my-cpanel-app/app $COREPATH
-    - /bin/cp -R my-cpanel-app/bootstrap $COREPATH
-    - /bin/cp -R my-cpanel-app/config $COREPATH
-    - /bin/cp -R my-cpanel-app/database $COREPATH
-    - /bin/cp -R my-cpanel-app/resources $COREPATH
-    - /bin/cp -R my-cpanel-app/routes $COREPATH
-    - /bin/cp -R my-cpanel-app/public/* $PUBLICPATH
-    - /bin/cp -R my-cpanel-app/public/build $COREPATH/public/
+    - /bin/cp -rf my-cpanel-app/app /home/designby/saraissac_core/
+    - /bin/cp -rf my-cpanel-app/bootstrap /home/designby/saraissac_core/
+    - /bin/cp -rf my-cpanel-app/config /home/designby/saraissac_core/
+    - /bin/cp -rf my-cpanel-app/database /home/designby/saraissac_core/
+    - /bin/cp -rf my-cpanel-app/resources /home/designby/saraissac_core/
+    - /bin/cp -rf my-cpanel-app/routes /home/designby/saraissac_core/
+    - /bin/cp -rf my-cpanel-app/public/* /home/designby/public_html/
+    - /bin/cp -rf my-cpanel-app/public/build /home/designby/saraissac_core/public/

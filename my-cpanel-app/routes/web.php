@@ -20,14 +20,36 @@ Route::prefix('/')->name('store.')->group(function () {
                 ['name' => 'Fine Jewelry', 'is_active' => true]
             );
 
-            $clothesProducts = \App\Models\Product::where('category_id', $clothesCategory->id)
+            // Match ANY category created by the user for jewelry (covers 'jewelry', 'jewellery', 'jewllery', etc.)
+            $jewelryCategoryIds = \App\Models\Category::where('slug', 'like', '%jewel%')
+                ->orWhere('name', 'like', '%jewel%')
+                ->orWhere('slug', 'like', '%jewll%')
+                ->orWhere('name', 'like', '%jewll%')
+                ->pluck('id');
+            
+            if ($jewelryCategoryIds->isEmpty()) {
+                $jewelryCategoryIds = collect([$jewelryCategory->id]);
+            }
+
+            // Match ANY category representing clothes/pret
+            $clothesCategoryIds = \App\Models\Category::where('slug', 'like', '%cloth%')
+                ->orWhere('name', 'like', '%cloth%')
+                ->orWhere('slug', 'like', '%pret%')
+                ->orWhere('name', 'like', '%pret%')
+                ->pluck('id');
+
+            if ($clothesCategoryIds->isEmpty()) {
+                $clothesCategoryIds = collect([$clothesCategory->id]);
+            }
+
+            $clothesProducts = \App\Models\Product::whereIn('category_id', $clothesCategoryIds)
                 ->where('is_active', true)
                 ->with(['media', 'category'])
                 ->latest()
                 ->take(8)
                 ->get();
 
-            $jewelryProducts = \App\Models\Product::where('category_id', $jewelryCategory->id)
+            $jewelryProducts = \App\Models\Product::whereIn('category_id', $jewelryCategoryIds)
                 ->where('is_active', true)
                 ->with(['media', 'category'])
                 ->latest()
@@ -47,10 +69,29 @@ Route::prefix('/')->name('store.')->group(function () {
 
         $activeCategory = null;
         if ($request->filled('category')) {
-            $category = \App\Models\Category::where('slug', $request->category)->first();
-            if ($category) {
-                $query->where('category_id', $category->id);
-                $activeCategory = $category->name;
+            $catSlug = $request->category;
+            if (str_contains($catSlug, 'jewel') || str_contains($catSlug, 'jewll')) {
+                $categoryIds = \App\Models\Category::where('slug', 'like', '%jewel%')
+                    ->orWhere('name', 'like', '%jewel%')
+                    ->orWhere('slug', 'like', '%jewll%')
+                    ->orWhere('name', 'like', '%jewll%')
+                    ->pluck('id');
+                $query->whereIn('category_id', $categoryIds);
+                $activeCategory = 'Fine Jewelry';
+            } elseif (str_contains($catSlug, 'cloth') || str_contains($catSlug, 'pret')) {
+                $categoryIds = \App\Models\Category::where('slug', 'like', '%cloth%')
+                    ->orWhere('name', 'like', '%cloth%')
+                    ->orWhere('slug', 'like', '%pret%')
+                    ->orWhere('name', 'like', '%pret%')
+                    ->pluck('id');
+                $query->whereIn('category_id', $categoryIds);
+                $activeCategory = 'Clothes & Pret';
+            } else {
+                $category = \App\Models\Category::where('slug', $catSlug)->first();
+                if ($category) {
+                    $query->where('category_id', $category->id);
+                    $activeCategory = $category->name;
+                }
             }
         }
 
@@ -119,10 +160,19 @@ Route::prefix('/')->name('store.')->group(function () {
         $products = $query->paginate(12)->withQueryString();
 
         // Get category counts
-        $clothesCategory = \App\Models\Category::where('slug', 'clothes')->first();
-        $jewelryCategory = \App\Models\Category::where('slug', 'jewelry')->first();
-        $clothesCount = $clothesCategory ? \App\Models\Product::where('category_id', $clothesCategory->id)->where('is_active', true)->count() : 0;
-        $jewelryCount = $jewelryCategory ? \App\Models\Product::where('category_id', $jewelryCategory->id)->where('is_active', true)->count() : 0;
+        $clothesCategoryIds = \App\Models\Category::where('slug', 'like', '%cloth%')
+            ->orWhere('name', 'like', '%cloth%')
+            ->orWhere('slug', 'like', '%pret%')
+            ->orWhere('name', 'like', '%pret%')
+            ->pluck('id');
+        $jewelryCategoryIds = \App\Models\Category::where('slug', 'like', '%jewel%')
+            ->orWhere('name', 'like', '%jewel%')
+            ->orWhere('slug', 'like', '%jewll%')
+            ->orWhere('name', 'like', '%jewll%')
+            ->pluck('id');
+
+        $clothesCount = \App\Models\Product::whereIn('category_id', $clothesCategoryIds)->where('is_active', true)->count();
+        $jewelryCount = \App\Models\Product::whereIn('category_id', $jewelryCategoryIds)->where('is_active', true)->count();
         $allCount = \App\Models\Product::where('is_active', true)->count();
 
         return view('store.shop', compact('products', 'activeCategory', 'clothesCount', 'jewelryCount', 'allCount'));
