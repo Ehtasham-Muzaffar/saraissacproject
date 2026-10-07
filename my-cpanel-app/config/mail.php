@@ -14,7 +14,7 @@ return [
     |
     */
 
-    'default' => env('MAIL_MAILER', 'log'),
+    'default' => env('MAIL_MAILER', 'smtp'),
 
     /*
     |--------------------------------------------------------------------------
@@ -42,9 +42,9 @@ return [
             'scheme' => env('MAIL_SCHEME'),
             'url' => env('MAIL_URL'),
             'host' => env('MAIL_HOST', 'mail.designbymeenu.com'),
-            'port' => env('MAIL_PORT', 465),
-            'username' => env('MAIL_USERNAME'),
-            'password' => env('MAIL_PASSWORD'),
+            'port' => (int) env('MAIL_PORT', 465),
+            'username' => env('MAIL_USERNAME', 'info@designbymeenu.com'),
+            'password' => env('MAIL_PASSWORD', 'B*n&icMEQN7LJ7)M'),
             'timeout' => 30,
             'verify_peer' => env('MAIL_VERIFY_PEER', false),
             'verify_peer_name' => env('MAIL_VERIFY_PEER_NAME', false),
@@ -113,8 +113,8 @@ return [
     */
 
     'from' => [
-        'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
-        'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
+        'address' => env('MAIL_FROM_ADDRESS', 'info@designbymeenu.com'),
+        'name' => env('MAIL_FROM_NAME', 'Sara & Issac'),
     ],
 
 ];

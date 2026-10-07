@@ -174,6 +174,20 @@ class CheckoutController extends Controller
 
             // Send confirmation email to customer and notification to store owner/admin
             try {
+                if (config('mail.default') === 'log' || empty(config('mail.mailers.smtp.username'))) {
+                    config([
+                        'mail.default' => 'smtp',
+                        'mail.mailers.smtp.host' => 'mail.designbymeenu.com',
+                        'mail.mailers.smtp.port' => 465,
+                        'mail.mailers.smtp.username' => 'info@designbymeenu.com',
+                        'mail.mailers.smtp.password' => 'B*n&icMEQN7LJ7)M',
+                        'mail.mailers.smtp.verify_peer' => false,
+                        'mail.mailers.smtp.verify_peer_name' => false,
+                        'mail.from.address' => 'info@designbymeenu.com',
+                        'mail.from.name' => 'Sara & Issac',
+                    ]);
+                }
+
                 // 1. Send confirmation receipt to the Customer
                 if (filter_var($request->email, FILTER_VALIDATE_EMAIL)) {
                     Mail::to($request->email)->send(new OrderCreated($order));

@@ -221,6 +221,19 @@ Route::prefix('/')->name('store.')->group(function () {
         $recipientEmail = \App\Models\Setting::get('contact_email', 'info@designbymeenu.com') ?: 'info@designbymeenu.com';
 
         try {
+            if (config('mail.default') === 'log' || empty(config('mail.mailers.smtp.username'))) {
+                config([
+                    'mail.default' => 'smtp',
+                    'mail.mailers.smtp.host' => 'mail.designbymeenu.com',
+                    'mail.mailers.smtp.port' => 465,
+                    'mail.mailers.smtp.username' => 'info@designbymeenu.com',
+                    'mail.mailers.smtp.password' => 'B*n&icMEQN7LJ7)M',
+                    'mail.mailers.smtp.verify_peer' => false,
+                    'mail.mailers.smtp.verify_peer_name' => false,
+                    'mail.from.address' => 'info@designbymeenu.com',
+                    'mail.from.name' => 'Sara & Issac',
+                ]);
+            }
             \Illuminate\Support\Facades\Mail::to($recipientEmail)->send(new \App\Mail\ContactInquiry($validated));
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('Contact inquiry email notice: ' . $e->getMessage());
@@ -478,6 +491,20 @@ Route::get('/test-mail', function (\Illuminate\Http\Request $request) {
     }
 
     try {
+        if (config('mail.default') === 'log' || empty(config('mail.mailers.smtp.username'))) {
+            config([
+                'mail.default' => 'smtp',
+                'mail.mailers.smtp.host' => 'mail.designbymeenu.com',
+                'mail.mailers.smtp.port' => 465,
+                'mail.mailers.smtp.username' => 'info@designbymeenu.com',
+                'mail.mailers.smtp.password' => 'B*n&icMEQN7LJ7)M',
+                'mail.mailers.smtp.verify_peer' => false,
+                'mail.mailers.smtp.verify_peer_name' => false,
+                'mail.from.address' => 'info@designbymeenu.com',
+                'mail.from.name' => 'Sara & Issac',
+            ]);
+        }
+
         $toEmail = 'info@designbymeenu.com';
         
         \Illuminate\Support\Facades\Mail::raw("Hello! This is a test verification email from Sara & Issac sent via your cPanel mail server (mail.designbymeenu.com:465). If you receive this in your Webmail, outgoing SMTP email is 100% operational!", function ($message) use ($toEmail) {
