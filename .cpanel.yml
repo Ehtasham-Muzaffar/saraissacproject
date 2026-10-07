@@ -8,4 +8,10 @@ deployment:
     - /bin/cp -rf my-cpanel-app/resources /home/designby/saraissac_core/
     - /bin/cp -rf my-cpanel-app/routes /home/designby/saraissac_core/
     - /bin/cp -rf my-cpanel-app/public/* /home/designby/public_html/
+    - /bin/cp -f my-cpanel-app/public/.htaccess /home/designby/public_html/.htaccess
     - /bin/cp -rf my-cpanel-app/public/build /home/designby/saraissac_core/public/
+    - /bin/rm -f /home/designby/saraissac_core/bootstrap/cache/routes*.php
+    - /bin/rm -f /home/designby/saraissac_core/bootstrap/cache/config*.php
+    - /bin/rm -f /home/designby/saraissac_core/bootstrap/cache/compiled.php
+    - php /home/designby/saraissac_core/artisan migrate --force || true
+    - php /home/designby/saraissac_core/artisan optimize:clear || true

@@ -250,6 +250,9 @@ Volt::route('/media', 'media.index')
     ->middleware(['auth', 'verified'])
     ->name('media.index');
 
+Route::redirect('/admin/media', '/media')->middleware(['auth', 'verified']);
+Route::redirect('/dashboard/media', '/media')->middleware(['auth', 'verified']);
+
 Volt::route('/orders', 'orders.index')
     ->middleware(['auth', 'verified'])
     ->name('orders.index');

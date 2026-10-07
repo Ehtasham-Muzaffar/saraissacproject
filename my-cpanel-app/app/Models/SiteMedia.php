@@ -5,6 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Artisan;
 
 class SiteMedia extends Model
 {
@@ -40,32 +42,48 @@ class SiteMedia extends Model
      */
     public static function syncExistingPublicImages(): void
     {
-        $publicImagesDir = public_path('images');
-        if (!File::isDirectory($publicImagesDir)) {
-            return;
+        try {
+            if (!Schema::hasTable('site_media')) {
+                Artisan::call('migrate', ['--force' => true]);
+            }
+        } catch (\Throwable $e) {
+            // Ignore
         }
 
-        $files = File::files($publicImagesDir);
-        foreach ($files as $file) {
-            $filename = $file->getFilename();
-            $extension = strtolower($file->getExtension());
-
-            if (!in_array($extension, ['jpg', 'jpeg', 'png', 'webp', 'svg', 'gif'])) {
-                continue;
+        try {
+            if (!Schema::hasTable('site_media')) {
+                return;
             }
 
-            $url = '/images/' . $filename;
-            self::firstOrCreate(
-                ['url' => $url],
-                [
-                    'filename' => $filename,
-                    'original_name' => ucwords(str_replace(['-', '_', '.' . $extension], [' ', ' ', ''], $filename)),
-                    'disk' => 'public',
-                    'mime_type' => 'image/' . ($extension === 'jpg' ? 'jpeg' : $extension),
-                    'size' => $file->getSize(),
-                    'folder' => 'site-assets',
-                ]
-            );
+            $publicImagesDir = public_path('images');
+            if (!File::isDirectory($publicImagesDir)) {
+                return;
+            }
+
+            $files = File::files($publicImagesDir);
+            foreach ($files as $file) {
+                $filename = $file->getFilename();
+                $extension = strtolower($file->getExtension());
+
+                if (!in_array($extension, ['jpg', 'jpeg', 'png', 'webp', 'svg', 'gif'])) {
+                    continue;
+                }
+
+                $url = '/images/' . $filename;
+                self::firstOrCreate(
+                    ['url' => $url],
+                    [
+                        'filename' => $filename,
+                        'original_name' => ucwords(str_replace(['-', '_', '.' . $extension], [' ', ' ', ''], $filename)),
+                        'disk' => 'public',
+                        'mime_type' => 'image/' . ($extension === 'jpg' ? 'jpeg' : $extension),
+                        'size' => $file->getSize(),
+                        'folder' => 'site-assets',
+                    ]
+                );
+            }
+        } catch (\Throwable $e) {
+            // Gracefully catch any query exceptions
         }
     }
 }

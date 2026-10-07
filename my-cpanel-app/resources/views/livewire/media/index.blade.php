@@ -76,26 +76,42 @@ new class extends Component {
 
     public function with(): array
     {
-        $query = SiteMedia::latest();
-
-        if (!empty($this->search)) {
-            $query->where(function($q) {
-                $q->where('filename', 'like', '%' . $this->search . '%')
-                  ->orWhere('original_name', 'like', '%' . $this->search . '%');
-            });
+        try {
+            if (!\Illuminate\Support\Facades\Schema::hasTable('site_media')) {
+                \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
+            }
+        } catch (\Throwable $e) {
+            // Ignore
         }
 
-        if ($this->folder !== 'all') {
-            $query->where('folder', $this->folder);
+        try {
+            $query = SiteMedia::latest();
+
+            if (!empty($this->search)) {
+                $query->where(function($q) {
+                    $q->where('filename', 'like', '%' . $this->search . '%')
+                      ->orWhere('original_name', 'like', '%' . $this->search . '%');
+                });
+            }
+
+            if ($this->folder !== 'all') {
+                $query->where('folder', $this->folder);
+            }
+
+            $selectedItem = $this->selectedMediaId ? SiteMedia::find($this->selectedMediaId) : null;
+
+            return [
+                'mediaItems' => $query->paginate(24),
+                'selectedItem' => $selectedItem,
+                'totalCount' => SiteMedia::count(),
+            ];
+        } catch (\Throwable $e) {
+            return [
+                'mediaItems' => new \Illuminate\Pagination\LengthAwarePaginator([], 0, 24),
+                'selectedItem' => null,
+                'totalCount' => 0,
+            ];
         }
-
-        $selectedItem = $this->selectedMediaId ? SiteMedia::find($this->selectedMediaId) : null;
-
-        return [
-            'mediaItems' => $query->paginate(24),
-            'selectedItem' => $selectedItem,
-            'totalCount' => SiteMedia::count(),
-        ];
     }
 };
 ?>
