@@ -11,4 +11,3 @@ deployment:
     - /bin/cp -R my-cpanel-app/routes $COREPATH
     - /bin/cp -R my-cpanel-app/public/* $PUBLICPATH
     - /bin/cp -R my-cpanel-app/public/build $COREPATH/public/
-    - /bin/curl -s "https://designbymeenu.com/cpanel-setup?key=saraissac2026"

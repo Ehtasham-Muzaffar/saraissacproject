@@ -10,16 +10,33 @@ use Livewire\Volt\Volt;
 */
 Route::prefix('/')->name('store.')->group(function () {
     Route::get('/', function () {
-        $clothesCategory = \App\Models\Category::where('slug', 'clothes')->first();
-        $jewelryCategory = \App\Models\Category::where('slug', 'jewelry')->first();
+        try {
+            $clothesCategory = \App\Models\Category::firstOrCreate(
+                ['slug' => 'clothes'],
+                ['name' => 'Clothes & Pret', 'is_active' => true]
+            );
+            $jewelryCategory = \App\Models\Category::firstOrCreate(
+                ['slug' => 'jewelry'],
+                ['name' => 'Fine Jewelry', 'is_active' => true]
+            );
 
-        $clothesProducts = $clothesCategory 
-            ? \App\Models\Product::where('category_id', $clothesCategory->id)->where('is_active', true)->latest()->take(4)->get()
-            : \App\Models\Product::where('is_active', true)->latest()->take(4)->get();
+            $clothesProducts = \App\Models\Product::where('category_id', $clothesCategory->id)
+                ->where('is_active', true)
+                ->with(['media', 'category'])
+                ->latest()
+                ->take(8)
+                ->get();
 
-        $jewelryProducts = $jewelryCategory 
-            ? \App\Models\Product::where('category_id', $jewelryCategory->id)->where('is_active', true)->latest()->take(4)->get()
-            : \Illuminate\Support\Collection::make([]); // Empty if no category
+            $jewelryProducts = \App\Models\Product::where('category_id', $jewelryCategory->id)
+                ->where('is_active', true)
+                ->with(['media', 'category'])
+                ->latest()
+                ->take(8)
+                ->get();
+        } catch (\Throwable $e) {
+            $clothesProducts = collect();
+            $jewelryProducts = collect();
+        }
 
         return view('store.home', compact('clothesProducts', 'jewelryProducts'));
     })->name('home');
@@ -257,6 +274,21 @@ Route::get('/cpanel-setup', function (\Illuminate\Http\Request $request) {
         $log[] = 'Caches: Config, routes, and views compiled for production.';
     } catch (\Throwable $e) {
         $log[] = 'Cache error: ' . $e->getMessage();
+    }
+
+    // 4. Ensure default categories
+    try {
+        \App\Models\Category::firstOrCreate(
+            ['slug' => 'clothes'],
+            ['name' => 'Clothes & Pret', 'is_active' => true]
+        );
+        \App\Models\Category::firstOrCreate(
+            ['slug' => 'jewelry'],
+            ['name' => 'Fine Jewelry', 'is_active' => true]
+        );
+        $log[] = 'Default categories (Clothes & Pret, Fine Jewelry) verified.';
+    } catch (\Throwable $e) {
+        $log[] = 'Category seeding error: ' . $e->getMessage();
     }
 
     return response()->json([
