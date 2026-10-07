@@ -13,9 +13,11 @@
 
     {{-- Background image with Ken Burns slow zoom --}}
     <div class="absolute inset-0 w-full h-full">
-        <img src="/images/hero-banner-new.jpg"
+        <img src="/images/hero-banner-new.webp"
              alt="Sara & Issac 2026 Collection — Premium Pakistani Clothes & Jewelry"
              class="w-full h-full object-cover object-center hero-zoom"
+             width="1920"
+             height="1080"
              loading="eager"
              fetchpriority="high">
         {{-- Multi-layer gradient overlay for text readability --}}
@@ -121,9 +123,12 @@
                id="category-clothes"
                class="cat-card group relative h-[500px] md:h-[580px] rounded-3xl overflow-hidden shadow-card block border border-gray-100">
                 {{-- Image --}}
-                <img src="/images/clothes-category-emerald.png"
+                <img src="/images/clothes-category-emerald.webp"
                      alt="Premium Pakistani Designer Clothes — 2026 Collection"
-                     class="cat-image w-full h-full object-cover object-top">
+                     class="cat-image w-full h-full object-cover object-top"
+                     width="600"
+                     height="580"
+                     loading="lazy">
                 {{-- Gradient overlay --}}
                 <div class="absolute inset-0"
                      style="background: linear-gradient(to top, rgba(6,78,59,0.92) 0%, rgba(6,78,59,0.3) 55%, transparent 100%);"></div>
@@ -150,9 +155,12 @@
             <a href="{{ route('store.shop', ['category' => 'jewelry']) }}"
                id="category-jewelry"
                class="cat-card group relative h-[500px] md:h-[580px] rounded-3xl overflow-hidden shadow-card block border border-gray-100">
-                <img src="/images/jewelry-category-emerald.png"
+                <img src="/images/jewelry-category-emerald.webp"
                      alt="Handcrafted Pakistani Jewelry — Gold Kundan & Bridal Sets"
-                     class="cat-image w-full h-full object-cover object-center">
+                     class="cat-image w-full h-full object-cover object-center"
+                     width="600"
+                     height="580"
+                     loading="lazy">
                 <div class="absolute inset-0"
                      style="background: linear-gradient(to top, rgba(42,10,5,0.92) 0%, rgba(42,10,5,0.35) 55%, transparent 100%);"></div>
 
