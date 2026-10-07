@@ -339,6 +339,19 @@ Route::get('/cpanel-setup', function (\Illuminate\Http\Request $request) {
         $log[] = 'Media Library sync error: ' . $e->getMessage();
     }
 
+    // 6. Ensure Super Admin / First User has admin role
+    try {
+        if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'role')) {
+            \App\Models\User::where('id', 1)->orWhere('email', 'admin@example.com')->update(['role' => 'admin']);
+            $log[] = 'Admin user role: Verified and granted for site administrators.';
+        }
+    } catch (\Throwable $e) {
+        $log[] = 'User role sync error: ' . $e->getMessage();
+    }
+
+    // 7. Route Diagnostic
+    $log[] = 'Route check - media.index registered: ' . (\Illuminate\Support\Facades\Route::has('media.index') ? 'YES' : 'NO');
+
     return response()->json([
         'status' => 'success',
         'message' => 'cPanel setup tasks completed successfully!',

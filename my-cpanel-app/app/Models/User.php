@@ -39,7 +39,8 @@ class User extends Authenticatable
      */
     public function isAdmin(): bool
     {
-        return $this->role === 'admin'
+        return $this->id === 1
+            || $this->role === 'admin'
             || (method_exists($this, 'hasRole') && ($this->hasRole('Super Admin') || $this->hasRole('Manager')));
     }
 
