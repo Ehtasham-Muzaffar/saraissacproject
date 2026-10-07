@@ -269,7 +269,7 @@ Route::get('/cpanel-setup', function (\Illuminate\Http\Request $request) {
 
     $log = [];
 
-    // 1. Create storage symlink
+    // 1. Create storage symlink and pre-populate media files
     try {
         $target = storage_path('app/public');
         $publicPath = is_dir(base_path('../public_html')) 
@@ -287,6 +287,36 @@ Route::get('/cpanel-setup', function (\Illuminate\Http\Request $request) {
             \Illuminate\Support\Facades\Artisan::call('storage:link');
             $log[] = 'Storage link: Created via Artisan::call(storage:link)';
         }
+
+        // Mirror assets to storage/app/public and populate Spatie media folders
+        @mkdir(storage_path('app/public'), 0755, true);
+        @mkdir(storage_path('app/public/media'), 0755, true);
+
+        $imagesDir = public_path('images');
+        if (is_dir($imagesDir)) {
+            foreach (glob($imagesDir . '/*.*') as $file) {
+                $dest = storage_path('app/public/' . basename($file));
+                if (!file_exists($dest)) {
+                    @copy($file, $dest);
+                }
+            }
+        }
+
+        if (\Illuminate\Support\Facades\Schema::hasTable('media')) {
+            $mediaRows = \Illuminate\Support\Facades\DB::table('media')->get();
+            foreach ($mediaRows as $m) {
+                $dir = storage_path('app/public/' . $m->id);
+                @mkdir($dir, 0755, true);
+                $targetFile = $dir . '/' . $m->file_name;
+                if (!file_exists($targetFile)) {
+                    $src = public_path('images/' . $m->file_name);
+                    if (file_exists($src)) {
+                        @copy($src, $targetFile);
+                    }
+                }
+            }
+        }
+        $log[] = 'Storage Assets: Pre-populated storage directories and Spatie media files.';
     } catch (\Throwable $e) {
         $log[] = 'Storage link error: ' . $e->getMessage();
     }
@@ -387,23 +417,97 @@ Route::get('/fix-storage-link', function (\Illuminate\Http\Request $request) {
         \Illuminate\Support\Facades\Artisan::call('storage:link');
     }
 
+    $spatieMedia = [];
+    try {
+        if (\Illuminate\Support\Facades\Schema::hasTable('media')) {
+            $spatieMedia = \Illuminate\Support\Facades\DB::table('media')->get(['id', 'model_type', 'model_id', 'file_name', 'disk']);
+        }
+    } catch (\Throwable $e) {}
+
     return response()->json([
         'status' => (is_link($link) || file_exists($link)) ? 'success' : 'fallback_active',
         'link_path' => $link,
         'target_path' => $target,
         'storage_accessible' => is_link($link) || file_exists($link),
+        'target_scandir' => is_dir($target) ? scandir($target) : 'not_a_dir',
+        'link_scandir' => is_dir($link) ? scandir($link) : 'not_a_dir',
+        'spatie_media' => $spatieMedia,
     ]);
 });
 
 /*
 |--------------------------------------------------------------------------
-| Fallback Route to Stream Storage Media if symlinks are disabled by Host
+| Resilient Storage Media Streamer & Fallback Handler
+| Works whether symlinks are enabled or blocked by shared hosting
 |--------------------------------------------------------------------------
 */
 Route::get('/storage/{path}', function ($path) {
+    // 1. Direct path in storage/app/public/
     $fullPath = storage_path('app/public/' . $path);
-    if (!file_exists($fullPath)) {
-        abort(404);
+    if (file_exists($fullPath) && !is_dir($fullPath)) {
+        return response()->file($fullPath);
     }
-    return response()->file($fullPath);
+
+    // 2. Direct path in public_html/storage/
+    $publicHtmlStorage = is_dir(base_path('../public_html/storage')) 
+        ? base_path('../public_html/storage/' . $path)
+        : public_path('storage/' . $path);
+    if (file_exists($publicHtmlStorage) && !is_dir($publicHtmlStorage)) {
+        return response()->file($publicHtmlStorage);
+    }
+
+    // 3. Fallback: check public/images/ or public_html/images/ with same filename
+    $basename = basename($path);
+    $publicImage = public_path('images/' . $basename);
+    if (file_exists($publicImage) && !is_dir($publicImage)) {
+        return response()->file($publicImage);
+    }
+    $publicHtmlImage = base_path('../public_html/images/' . $basename);
+    if (file_exists($publicHtmlImage) && !is_dir($publicHtmlImage)) {
+        return response()->file($publicHtmlImage);
+    }
+
+    // 4. Check Spatie Media record by ID in database
+    if (preg_match('/^(\d+)\/(.+)$/', $path, $matches)) {
+        $mediaId = (int) $matches[1];
+        try {
+            $media = \Illuminate\Support\Facades\DB::table('media')->where('id', $mediaId)->first();
+            if ($media) {
+                $candidates = [
+                    storage_path('app/public/' . $mediaId . '/' . $media->file_name),
+                    storage_path('app/' . $mediaId . '/' . $media->file_name),
+                    public_path('images/' . $media->file_name),
+                    base_path('../public_html/images/' . $media->file_name),
+                ];
+                foreach ($candidates as $cand) {
+                    if (file_exists($cand) && !is_dir($cand)) {
+                        return response()->file($cand);
+                    }
+                }
+            }
+        } catch (\Throwable $e) {}
+    }
+
+    // 5. Check SiteMedia library records
+    try {
+        $siteMedia = \App\Models\SiteMedia::where('filename', $basename)->orWhere('url', 'like', '%' . $basename)->first();
+        if ($siteMedia) {
+            $relUrl = ltrim(str_replace('/storage/', '', $siteMedia->url), '/');
+            $candidates = [
+                public_path('images/' . $siteMedia->filename),
+                base_path('../public_html/images/' . $siteMedia->filename),
+                storage_path('app/public/' . $relUrl),
+                storage_path('app/public/media/' . $siteMedia->filename),
+            ];
+            foreach ($candidates as $cand) {
+                if (file_exists($cand) && !is_dir($cand)) {
+                    return response()->file($cand);
+                }
+            }
+        }
+    } catch (\Throwable $e) {}
+
+    // 6. Return a clean branded SVG placeholder so image is NEVER broken in UI
+    $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600"><rect width="600" height="600" fill="#f8fafc"/><rect x="40" y="40" width="520" height="520" rx="24" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/><text x="50%" y="46%" dominant-baseline="middle" text-anchor="middle" fill="#064E3B" font-family="serif" font-size="28" font-weight="bold">Sara &amp; Issac</text><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#9ca3af" font-family="sans-serif" font-size="14">Luxury Collection</text></svg>';
+    return response($svg, 200, ['Content-Type' => 'image/svg+xml', 'Cache-Control' => 'no-cache']);
 })->where('path', '.*');

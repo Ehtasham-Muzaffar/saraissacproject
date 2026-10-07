@@ -86,7 +86,7 @@ Whether you are seeking a refined look for a high-profile event or an effortless
                         <button @click="activeImage = {{ $index }}" 
                                 class="w-20 h-24 lg:w-full lg:h-32 shrink-0 overflow-hidden bg-[#F9F9F9] border transition-all duration-300"
                                 :class="activeImage === {{ $index }} ? 'border-gray-900' : 'border-transparent hover:border-gray-300'">
-                            <img src="{{ $img }}" alt="{{ $productName }} - Angle {{ $index + 1 }} - Premium Fashion" class="w-full h-full object-cover">
+                            <img src="{{ $img }}" alt="{{ $productName }} - Angle {{ $index + 1 }} - Premium Fashion" class="w-full h-full object-cover" onerror="this.onerror=null;this.src='/images/product-gold-necklace.png'">
                         </button>
                     @endforeach
                 </div>
@@ -97,6 +97,7 @@ Whether you are seeking a refined look for a high-profile event or an effortless
                         <img src="{{ $img }}" 
                              alt="{{ $productName }} - {{ $brandName }} Collection" 
                              class="absolute inset-0 w-full h-full object-cover object-top transition-opacity duration-700 ease-in-out"
+                             onerror="this.onerror=null;this.src='/images/product-gold-necklace.png'"
                              :class="activeImage === {{ $index }} ? 'opacity-100 z-10' : 'opacity-0 z-0'">
                     @endforeach
                 </div>

@@ -192,11 +192,29 @@ new class extends Component {
 
         // Attach chosen Media Library photos if not already attached
         if (!empty($this->selectedMediaUrls)) {
+            @mkdir(storage_path('app/public'), 0755, true);
             foreach ($this->selectedMediaUrls as $mediaUrl) {
-                $fullPath = public_path(ltrim($mediaUrl, '/'));
-                if (file_exists($fullPath)) {
+                $clean = ltrim($mediaUrl, '/');
+                $source = null;
+
+                if (str_starts_with($clean, 'storage/')) {
+                    $rel = substr($clean, 8);
+                    if (file_exists(storage_path('app/public/' . $rel))) {
+                        $source = storage_path('app/public/' . $rel);
+                    }
+                }
+
+                if (!$source && file_exists(public_path($clean))) {
+                    $source = public_path($clean);
+                }
+
+                if (!$source && file_exists(public_path('images/' . basename($clean)))) {
+                    $source = public_path('images/' . basename($clean));
+                }
+
+                if ($source) {
                     try {
-                        $this->product->copyMedia($fullPath)->toMediaCollection('images');
+                        $this->product->copyMedia($source)->toMediaCollection('images');
                     } catch (\Throwable $e) {}
                 }
             }

@@ -49,7 +49,7 @@ class Product extends Model implements HasMedia
         }
 
         // Fallback to image_path if chosen from Media Library or seeder
-        return $this->image_path ?? '';
+        return $this->image_path ?: '/images/product-gold-necklace.png';
     }
 
     public function getImageUrlAttribute(): string
