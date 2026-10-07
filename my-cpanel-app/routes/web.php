@@ -199,7 +199,7 @@ Route::prefix('/')->name('store.')->group(function () {
 
     Route::get('/checkout', [\App\Http\Controllers\Store\CheckoutController::class, 'index'])->name('checkout');
     Route::post('/checkout', [\App\Http\Controllers\Store\CheckoutController::class, 'store'])->name('checkout.store');
-    Route::get('/checkout/success', [\App\Http\Controllers\Store\CheckoutController::class, 'success'])->name('checkout.success');
+    Route::get('/checkout/success/{order?}', [\App\Http\Controllers\Store\CheckoutController::class, 'success'])->name('checkout.success');
 
     // My Orders (auth optional — gate inside the view)
     Route::view('/my-orders', 'store.orders')->name('orders');
@@ -248,6 +248,9 @@ Route::prefix('/')->name('store.')->group(function () {
     Route::view('/terms-of-service', 'pages.terms')->name('terms');
     Route::view('/sitemap', 'pages.sitemap')->name('sitemap');
 });
+
+// Universal Checkout Success Route Alias (ensures route('checkout.success') and route('store.checkout.success') both work)
+Route::get('/checkout/success/{order?}', [\App\Http\Controllers\Store\CheckoutController::class, 'success'])->name('checkout.success');
 
 /*
 |--------------------------------------------------------------------------
@@ -502,6 +505,7 @@ Route::get('/test-mail', function (\Illuminate\Http\Request $request) {
                 'mail.default' => 'smtp',
                 'mail.mailers.smtp.host' => 'mail.designbymeenu.com',
                 'mail.mailers.smtp.port' => 465,
+                'mail.mailers.smtp.encryption' => 'ssl',
                 'mail.mailers.smtp.username' => 'info@designbymeenu.com',
                 'mail.mailers.smtp.password' => 'B*n&icMEQN7LJ7)M',
                 'mail.mailers.smtp.verify_peer' => false,
@@ -509,6 +513,7 @@ Route::get('/test-mail', function (\Illuminate\Http\Request $request) {
                 'mail.from.address' => 'info@designbymeenu.com',
                 'mail.from.name' => 'Sara & Issac',
             ]);
+            app('mail.manager')->purge('smtp');
         }
 
         $toEmail = 'info@designbymeenu.com';

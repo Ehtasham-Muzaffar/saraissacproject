@@ -183,6 +183,7 @@ class CheckoutController extends Controller
                         'mail.default' => 'smtp',
                         'mail.mailers.smtp.host' => 'mail.designbymeenu.com',
                         'mail.mailers.smtp.port' => 465,
+                        'mail.mailers.smtp.encryption' => 'ssl',
                         'mail.mailers.smtp.username' => 'info@designbymeenu.com',
                         'mail.mailers.smtp.password' => 'B*n&icMEQN7LJ7)M',
                         'mail.mailers.smtp.verify_peer' => false,
@@ -190,6 +191,7 @@ class CheckoutController extends Controller
                         'mail.from.address' => 'info@designbymeenu.com',
                         'mail.from.name' => 'Sara & Issac',
                     ]);
+                    app('mail.manager')->purge('smtp');
                 }
 
                 // 1. Send confirmation receipt to the Customer
@@ -206,17 +208,26 @@ class CheckoutController extends Controller
                 \Log::error('Order email sending error: ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
             }
 
-            return redirect()->route('checkout.success', ['order' => $order->id]);
+            // Generate success URL safely and directly
+            $successUrl = url('/checkout/success/' . $order->id);
+            return redirect($successUrl);
 
-        } catch (\Exception $e) {
-            DB::rollBack();
+        } catch (\Throwable $e) {
+            if (DB::transactionLevel() > 0) {
+                DB::rollBack();
+            }
+            \Log::error('Checkout store exception: ' . $e->getMessage() . ' at ' . $e->getFile() . ':' . $e->getLine());
             return back()->with('error', 'Unable to complete order. Please try again: ' . $e->getMessage())->withInput();
         }
     }
 
-    public function success(Request $request)
+    public function success(Request $request, $order = null)
     {
-        $order = Order::with('items')->findOrFail($request->order);
+        $orderId = $order ?: $request->query('order', $request->order);
+        if (!$orderId) {
+            return redirect()->route('store.shop');
+        }
+        $order = Order::with(['items', 'customer'])->findOrFail($orderId);
         return view('store.checkout-success', compact('order'));
     }
 }

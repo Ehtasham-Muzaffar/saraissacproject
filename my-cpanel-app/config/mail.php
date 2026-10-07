@@ -43,6 +43,7 @@ return [
             'url' => env('MAIL_URL'),
             'host' => env('MAIL_HOST', 'mail.designbymeenu.com'),
             'port' => (int) env('MAIL_PORT', 465),
+            'encryption' => env('MAIL_ENCRYPTION', 'ssl'),
             'username' => env('MAIL_USERNAME', 'info@designbymeenu.com'),
             'password' => env('MAIL_PASSWORD', 'B*n&icMEQN7LJ7)M'),
             'timeout' => 30,
