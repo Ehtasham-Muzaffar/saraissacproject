@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Setting;
+use App\Models\User;
 use App\Mail\OrderCreated;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -171,10 +172,17 @@ class CheckoutController extends Controller
             // Clear cart
             session()->forget('cart');
 
-            // Send confirmation email if mail is configured
+            // Send confirmation email to customer and notification to store owner/admin
             try {
+                // 1. Send confirmation receipt to the Customer
                 if (filter_var($request->email, FILTER_VALIDATE_EMAIL)) {
                     Mail::to($request->email)->send(new OrderCreated($order));
+                }
+
+                // 2. Send new order alert to the Store Admin
+                $adminEmail = Setting::get('contact_email') ?: (User::find(1)?->email ?: config('mail.from.address'));
+                if ($adminEmail && filter_var($adminEmail, FILTER_VALIDATE_EMAIL) && strtolower($adminEmail) !== strtolower($request->email)) {
+                    Mail::to($adminEmail)->send(new OrderCreated($order));
                 }
             } catch (\Exception $e) {
                 \Log::warning('Order email could not be sent: ' . $e->getMessage());
