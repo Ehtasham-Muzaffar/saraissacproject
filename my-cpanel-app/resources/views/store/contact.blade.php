@@ -49,7 +49,7 @@
                         <div>
                             <h3 class="font-bold text-gray-900 mb-1">Email</h3>
                             <p class="text-sm text-gray-500 mb-2">For business inquiries or detailed support.</p>
-                            <a href="mailto:{{ \App\Models\Setting::get('contact_email', 'info@saraandissac.com') }}" class="text-emerald-700 font-semibold hover:underline">{{ \App\Models\Setting::get('contact_email', 'info@saraandissac.com') }}</a>
+                            <a href="mailto:{{ \App\Models\Setting::get('contact_email', 'info@designbymeenu.com') }}" class="text-emerald-700 font-semibold hover:underline">{{ \App\Models\Setting::get('contact_email', 'info@designbymeenu.com') }}</a>
                         </div>
                     </div>
 

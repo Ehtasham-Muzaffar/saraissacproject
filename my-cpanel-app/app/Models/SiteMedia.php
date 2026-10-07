@@ -87,4 +87,3 @@ class SiteMedia extends Model
         }
     }
 }
-  

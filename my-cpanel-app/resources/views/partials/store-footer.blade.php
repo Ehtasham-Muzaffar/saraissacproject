@@ -96,13 +96,13 @@
                         </svg>
                         {{ \App\Models\Setting::get('contact_phone', '+92 311 7263637') }}
                     </a>
-                    <a href="mailto:{{ \App\Models\Setting::get('contact_email', 'info@saraandissac.com') }}"
+                    <a href="mailto:{{ \App\Models\Setting::get('contact_email', 'info@designbymeenu.com') }}"
                        class="flex items-center gap-2.5 text-sm text-white/60 hover:text-gold-400 transition-colors"
                        style="--tw-text-opacity:1;">
                         <svg class="w-4 h-4 flex-shrink-0 text-white/40" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
                         </svg>
-                        {{ \App\Models\Setting::get('contact_email', 'info@saraandissac.com') }}
+                        {{ \App\Models\Setting::get('contact_email', 'info@designbymeenu.com') }}
                     </a>
                 </div>
             </div>

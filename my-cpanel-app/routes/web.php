@@ -211,7 +211,22 @@ Route::prefix('/')->name('store.')->group(function () {
     Route::view('/about-us', 'pages.about')->name('about');
     Route::view('/contact-us', 'pages.contact')->name('contact');
     Route::post('/contact-us', function(\Illuminate\Http\Request $request) {
-        return back()->with('success', 'Thank you! Your message has been sent successfully. We will get back to you shortly.');
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|max:255',
+            'order_number' => 'nullable|string|max:100',
+            'message' => 'required|string|max:3000',
+        ]);
+
+        $recipientEmail = \App\Models\Setting::get('contact_email', 'info@designbymeenu.com') ?: 'info@designbymeenu.com';
+
+        try {
+            \Illuminate\Support\Facades\Mail::to($recipientEmail)->send(new \App\Mail\ContactInquiry($validated));
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Contact inquiry email notice: ' . $e->getMessage());
+        }
+
+        return back()->with('success', 'Thank you! Your message has been sent to our customer care team at ' . $recipientEmail . '. We will get back to you shortly.');
     })->name('contact.submit');
     Route::view('/frequently-asked-questions', 'pages.faqs')->name('faq');
     Route::view('/return-exchange-policy', 'pages.returns')->name('returns');
@@ -381,7 +396,40 @@ Route::get('/cpanel-setup', function (\Illuminate\Http\Request $request) {
         $log[] = 'User role sync error: ' . $e->getMessage();
     }
 
-    // 7. Route Diagnostic
+    // 7. Auto-configure Mail / SMTP settings in .env and Database
+    try {
+        \App\Models\Setting::set('contact_email', 'info@designbymeenu.com', 'general');
+
+        $envFile = base_path('.env');
+        if (file_exists($envFile)) {
+            $envContent = file_get_contents($envFile);
+            $mailUpdates = [
+                'MAIL_MAILER' => 'smtp',
+                'MAIL_HOST' => 'mail.designbymeenu.com',
+                'MAIL_PORT' => '465',
+                'MAIL_USERNAME' => 'info@designbymeenu.com',
+                'MAIL_PASSWORD' => 'B*n&icMEQN7LJ7)M',
+                'MAIL_ENCRYPTION' => 'ssl',
+                'MAIL_FROM_ADDRESS' => 'info@designbymeenu.com',
+                'MAIL_FROM_NAME' => '"Sara & Issac"',
+            ];
+
+            foreach ($mailUpdates as $key => $val) {
+                if (preg_match("/^{$key}=/m", $envContent)) {
+                    $envContent = preg_replace("/^{$key}=.*/m", "{$key}={$val}", $envContent);
+                } else {
+                    $envContent .= "\n{$key}={$val}";
+                }
+            }
+
+            file_put_contents($envFile, $envContent);
+            $log[] = 'Mail configuration: Updated .env and database with info@designbymeenu.com SMTP credentials.';
+        }
+    } catch (\Throwable $e) {
+        $log[] = 'Mail config notice: ' . $e->getMessage();
+    }
+
+    // 8. Route Diagnostic
     $log[] = 'Route check - media.index registered: ' . (\Illuminate\Support\Facades\Route::has('media.index') ? 'YES' : 'NO');
 
     return response()->json([

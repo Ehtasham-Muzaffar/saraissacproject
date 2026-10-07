@@ -79,7 +79,7 @@ new class extends Component {
         // General & Branding
         $this->site_title = Setting::get('site_title', 'Sara & Issac');
         $this->site_tagline = Setting::get('site_tagline', 'Luxury Pret & Couture');
-        $this->contact_email = Setting::get('contact_email', 'info@saraandissac.com');
+        $this->contact_email = Setting::get('contact_email', 'info@designbymeenu.com');
         $this->contact_phone = Setting::get('contact_phone', '+92 311 7263637');
         $this->contact_whatsapp = Setting::get('contact_whatsapp', '923117263637');
         $this->store_address = Setting::get('store_address', 'Lahore, Punjab, Pakistan');

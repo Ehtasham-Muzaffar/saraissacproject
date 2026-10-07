@@ -60,7 +60,7 @@
                             </div>
                             <div>
                                 <p class="text-white/60 text-[10px] uppercase tracking-[0.2em] mb-1 font-bold">Email</p>
-                                <a href="mailto:{{ \App\Models\Setting::get('contact_email', 'info@saraandissac.com') }}" class="text-lg text-white font-semibold hover:text-gray-200 transition-colors block">{{ \App\Models\Setting::get('contact_email', 'info@saraandissac.com') }}</a>
+                                <a href="mailto:{{ \App\Models\Setting::get('contact_email', 'info@designbymeenu.com') }}" class="text-lg text-white font-semibold hover:text-gray-200 transition-colors block">{{ \App\Models\Setting::get('contact_email', 'info@designbymeenu.com') }}</a>
                             </div>
                         </div>
                         
