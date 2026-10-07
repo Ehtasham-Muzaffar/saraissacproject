@@ -414,10 +414,13 @@ Route::get('/cpanel-setup', function (\Illuminate\Http\Request $request) {
     try {
         \App\Models\Setting::set('contact_email', 'info@designbymeenu.com', 'general');
 
+        // Ensure storage session directory exists and is writable
+        @mkdir(storage_path('framework/sessions'), 0775, true);
+
         $envFile = base_path('.env');
         if (file_exists($envFile)) {
             $envContent = file_get_contents($envFile);
-            $mailUpdates = [
+            $envUpdates = [
                 'MAIL_MAILER' => 'smtp',
                 'MAIL_HOST' => 'mail.designbymeenu.com',
                 'MAIL_PORT' => '465',
@@ -428,9 +431,11 @@ Route::get('/cpanel-setup', function (\Illuminate\Http\Request $request) {
                 'MAIL_VERIFY_PEER_NAME' => 'false',
                 'MAIL_FROM_ADDRESS' => 'info@designbymeenu.com',
                 'MAIL_FROM_NAME' => '"Sara & Issac"',
+                'SESSION_DRIVER' => 'file',
+                'SESSION_DOMAIN' => '',
             ];
 
-            foreach ($mailUpdates as $key => $val) {
+            foreach ($envUpdates as $key => $val) {
                 if (preg_match("/^{$key}=/m", $envContent)) {
                     $envContent = preg_replace("/^{$key}=.*/m", "{$key}={$val}", $envContent);
                 } else {
@@ -439,14 +444,15 @@ Route::get('/cpanel-setup', function (\Illuminate\Http\Request $request) {
             }
 
             file_put_contents($envFile, $envContent);
-            $log[] = 'Mail configuration: Updated .env and database with info@designbymeenu.com SMTP credentials.';
+            $log[] = 'Environment configuration: Updated .env with file session driver (cleared SESSION_DOMAIN=null) and SMTP credentials.';
         }
         
         // Clear config cache so new .env values take effect immediately
         \Illuminate\Support\Facades\Artisan::call('config:clear');
-        $log[] = 'Config cache cleared: SMTP variables actively reloaded.';
+        \Illuminate\Support\Facades\Artisan::call('cache:clear');
+        $log[] = 'Config & application cache cleared: SMTP and Session variables actively reloaded.';
     } catch (\Throwable $e) {
-        $log[] = 'Mail config notice: ' . $e->getMessage();
+        $log[] = 'Config update notice: ' . $e->getMessage();
     }
 
     // 8. Mirror public image assets across storage and public_html

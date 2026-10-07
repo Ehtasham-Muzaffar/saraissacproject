@@ -61,7 +61,8 @@ class CheckoutController extends Controller
         $cart = session()->get('cart', []);
         
         if (empty($cart)) {
-            return redirect()->route('store.shop');
+            \Log::warning('Checkout submission attempted with empty cart session. Session ID: ' . session()->getId());
+            return redirect()->route('store.shop')->with('error', 'Your cart was empty or expired. Please re-add your items.');
         }
 
         $codEnabled = Setting::get('cod_enabled', '1') == '1';
@@ -196,13 +197,13 @@ class CheckoutController extends Controller
                     Mail::to($request->email)->send(new OrderCreated($order, false));
                 }
 
-                // 2. ALWAYS Send new order alert to the Store Admin
+                // 2. ALWAYS Send new order alert to the Store Admin (info@designbymeenu.com)
                 $adminEmail = Setting::get('contact_email', 'info@designbymeenu.com') ?: 'info@designbymeenu.com';
-                if ($adminEmail && filter_var($adminEmail, FILTER_VALIDATE_EMAIL) && strtolower($adminEmail) !== strtolower($request->email)) {
+                if ($adminEmail && filter_var($adminEmail, FILTER_VALIDATE_EMAIL)) {
                     Mail::to($adminEmail)->send(new OrderCreated($order, true));
                 }
             } catch (\Throwable $e) {
-                \Log::error('Order email sending notice: ' . $e->getMessage() . ' at ' . $e->getFile() . ':' . $e->getLine());
+                \Log::error('Order email sending error: ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
             }
 
             return redirect()->route('checkout.success', ['order' => $order->id]);
