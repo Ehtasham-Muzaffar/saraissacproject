@@ -15,13 +15,15 @@ class OrderCreated extends Mailable
     use Queueable, SerializesModels;
 
     public $order;
+    public $isAdminAlert;
 
     /**
      * Create a new message instance.
      */
-    public function __construct(Order $order)
+    public function __construct(Order $order, bool $isAdminAlert = false)
     {
         $this->order = $order;
+        $this->isAdminAlert = $isAdminAlert;
     }
 
     /**
@@ -29,8 +31,9 @@ class OrderCreated extends Mailable
      */
     public function envelope(): Envelope
     {
+        $prefix = $this->isAdminAlert ? '[New Order Alert] ' : 'Order Confirmation - ';
         return new Envelope(
-            subject: 'Order Confirmation - Sara & Issac (' . $this->order->order_number . ')',
+            subject: $prefix . 'Sara & Issac (' . $this->order->order_number . ')',
         );
     }
 

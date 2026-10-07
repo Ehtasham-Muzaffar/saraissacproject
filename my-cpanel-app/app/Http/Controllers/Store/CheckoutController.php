@@ -172,6 +172,9 @@ class CheckoutController extends Controller
             // Clear cart
             session()->forget('cart');
 
+            // Ensure relations are loaded
+            $order->load(['customer', 'items']);
+
             // Send confirmation email to customer and notification to store owner/admin
             try {
                 if (config('mail.default') === 'log' || empty(config('mail.mailers.smtp.username'))) {
@@ -190,13 +193,13 @@ class CheckoutController extends Controller
 
                 // 1. Send confirmation receipt to the Customer
                 if (filter_var($request->email, FILTER_VALIDATE_EMAIL)) {
-                    Mail::to($request->email)->send(new OrderCreated($order));
+                    Mail::to($request->email)->send(new OrderCreated($order, false));
                 }
 
-                // 2. Send new order alert to the Store Admin
+                // 2. ALWAYS Send new order alert to the Store Admin
                 $adminEmail = Setting::get('contact_email', 'info@designbymeenu.com') ?: 'info@designbymeenu.com';
                 if ($adminEmail && filter_var($adminEmail, FILTER_VALIDATE_EMAIL) && strtolower($adminEmail) !== strtolower($request->email)) {
-                    Mail::to($adminEmail)->send(new OrderCreated($order));
+                    Mail::to($adminEmail)->send(new OrderCreated($order, true));
                 }
             } catch (\Throwable $e) {
                 \Log::error('Order email sending notice: ' . $e->getMessage() . ' at ' . $e->getFile() . ':' . $e->getLine());
