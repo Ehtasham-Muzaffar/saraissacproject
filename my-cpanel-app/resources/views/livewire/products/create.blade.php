@@ -30,6 +30,40 @@ new class extends Component {
     public $selectedMediaUrls = [];
     public $showMediaPicker = false;
     public $mediaSearch = '';
+    public $modalUploads = [];
+
+    public function updatedModalUploads()
+    {
+        $this->validate([
+            'modalUploads.*' => 'image|max:10240',
+        ]);
+
+        foreach ($this->modalUploads as $file) {
+            $originalName = $file->getClientOriginalName();
+            $extension = $file->getClientOriginalExtension();
+            $safeName = Str::slug(pathinfo($originalName, PATHINFO_FILENAME)) . '-' . time() . '.' . $extension;
+
+            $path = $file->storeAs('media', $safeName, 'public');
+            $url = '/storage/' . $path;
+
+            SiteMedia::create([
+                'filename' => $safeName,
+                'original_name' => $originalName,
+                'url' => $url,
+                'disk' => 'public',
+                'mime_type' => $file->getMimeType(),
+                'size' => $file->getSize(),
+                'folder' => 'uploads',
+            ]);
+
+            if (!in_array($url, $this->selectedMediaUrls)) {
+                $this->selectedMediaUrls[] = $url;
+            }
+        }
+
+        $this->modalUploads = [];
+        session()->flash('picker_success', 'New image(s) uploaded to library and selected!');
+    }
 
     public function mount()
     {
@@ -419,15 +453,42 @@ new class extends Component {
                     </button>
                 </div>
 
-                {{-- Live Search Bar --}}
-                <div class="px-5 py-3 border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/50">
+                {{-- Live Search & Upload Bar --}}
+                <div class="px-5 py-3 border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/50 space-y-2.5">
                     <div class="relative">
-                        <input type="text" wire:model.live.debounce.300ms="mediaSearch" placeholder="Filter images by filename or title..."
+                        <input type="text" wire:model.live.debounce.300ms="mediaSearch" placeholder="Filter existing library images by title or filename..."
                                class="w-full text-xs rounded-xl border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-white pl-9 pr-4 py-2 focus:ring-indigo-500 focus:border-indigo-500">
                         <svg class="w-4 h-4 text-gray-400 absolute left-3 top-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 1114 0z"/>
                         </svg>
                     </div>
+
+                    {{-- Drag & Drop / Upload from folder dropzone --}}
+                    <label class="cursor-pointer border-2 border-dashed border-indigo-300 dark:border-indigo-700/60 hover:border-indigo-500 rounded-xl p-3 flex items-center justify-center gap-3 bg-white dark:bg-gray-800/80 transition-all hover:bg-indigo-50/30 group">
+                        <div class="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950 flex items-center justify-center text-indigo-600 dark:text-indigo-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                            </svg>
+                        </div>
+                        <div class="text-left">
+                            <span class="text-xs font-semibold text-gray-800 dark:text-gray-200 block">
+                                Image not here? <span class="text-indigo-600 dark:text-indigo-400 underline font-bold">Upload from Folder</span> or drag & drop here
+                            </span>
+                            <span class="text-[10px] text-gray-400 block">Saves permanently to server library & auto-selects for this product.</span>
+                        </div>
+                        <input type="file" wire:model="modalUploads" multiple accept="image/*" class="hidden">
+                    </label>
+
+                    <div wire:loading wire:target="modalUploads" class="text-xs text-indigo-600 font-semibold flex items-center gap-2">
+                        <svg class="animate-spin w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>
+                        Uploading photos to server & adding to library...
+                    </div>
+
+                    @if (session()->has('picker_success'))
+                        <div class="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                            ✓ {{ session('picker_success') }}
+                        </div>
+                    @endif
                 </div>
 
                 <div class="p-5 overflow-y-auto flex-1">

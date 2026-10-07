@@ -3,7 +3,9 @@
 use Livewire\Volt\Component;
 use Livewire\WithFileUploads;
 use App\Models\Setting;
+use App\Models\SiteMedia;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 new class extends Component {
     use WithFileUploads;
@@ -22,6 +24,12 @@ new class extends Component {
     public string $site_logo = '';
     public $new_favicon = null;
     public $new_logo = null;
+
+    // Media Picker Modal
+    public bool $showMediaPicker = false;
+    public string $pickerTarget = ''; // 'logo' or 'favicon'
+    public string $mediaSearch = '';
+    public $modalUploads = [];
 
     // SEO / Meta (WordPress style)
     public string $meta_title = '';
@@ -135,6 +143,81 @@ new class extends Component {
         $this->site_logo = '/images/meenu-logo.jpg';
         $this->new_logo = null;
         Setting::set('site_logo', '/images/meenu-logo.jpg', 'branding');
+    }
+
+    public function with(): array
+    {
+        $mediaQuery = SiteMedia::query();
+        if (!empty($this->mediaSearch)) {
+            $mediaQuery->where(function ($q) {
+                $q->where('filename', 'like', '%' . $this->mediaSearch . '%')
+                  ->orWhere('original_name', 'like', '%' . $this->mediaSearch . '%');
+            });
+        }
+
+        return [
+            'availableMedia' => $mediaQuery->latest()->get(),
+        ];
+    }
+
+    public function openMediaPicker(string $target): void
+    {
+        SiteMedia::syncExistingPublicImages();
+        $this->pickerTarget = $target;
+        $this->showMediaPicker = true;
+    }
+
+    public function closeMediaPicker(): void
+    {
+        $this->showMediaPicker = false;
+        $this->pickerTarget = '';
+    }
+
+    public function selectSettingMedia(string $url): void
+    {
+        if ($this->pickerTarget === 'logo') {
+            $this->site_logo = $url;
+            $this->new_logo = null;
+            Setting::set('site_logo', $url, 'branding');
+        } elseif ($this->pickerTarget === 'favicon') {
+            $this->site_favicon = $url;
+            $this->new_favicon = null;
+            Setting::set('site_favicon', $url, 'branding');
+        }
+
+        $this->closeMediaPicker();
+        session()->flash('message', ucfirst($this->pickerTarget) . ' updated successfully from Media Library.');
+    }
+
+    public function updatedModalUploads(): void
+    {
+        $this->validate([
+            'modalUploads.*' => 'image|max:10240',
+        ]);
+
+        foreach ($this->modalUploads as $file) {
+            $originalName = $file->getClientOriginalName();
+            $extension = $file->getClientOriginalExtension();
+            $safeName = Str::slug(pathinfo($originalName, PATHINFO_FILENAME)) . '-' . time() . '.' . $extension;
+
+            $path = $file->storeAs('media', $safeName, 'public');
+            $url = '/storage/' . $path;
+
+            SiteMedia::create([
+                'filename' => $safeName,
+                'original_name' => $originalName,
+                'url' => $url,
+                'disk' => 'public',
+                'mime_type' => $file->getMimeType(),
+                'size' => $file->getSize(),
+                'folder' => 'branding',
+            ]);
+
+            $this->selectSettingMedia($url);
+            break;
+        }
+
+        $this->modalUploads = [];
     }
 
     public function save(): void
@@ -299,12 +382,16 @@ new class extends Component {
                                 <span class="text-xs text-gray-400">No icon</span>
                             @endif
                         </div>
-                        <div class="flex-1 space-y-1.5">
-                            <input type="file" wire:model="new_favicon" accept="image/*" class="text-xs text-gray-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 dark:file:bg-gray-700 dark:file:text-gray-200">
-                            <div wire:loading wire:target="new_favicon" class="text-[11px] text-indigo-600">Uploading preview...</div>
-                            <div class="flex items-center gap-2">
+                        <div class="flex-1 space-y-2">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" wire:click="openMediaPicker('favicon')" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
+                                    🖼️ Choose from Media Library
+                                </button>
                                 <button type="button" wire:click="removeFavicon" class="text-[11px] text-red-500 hover:underline">Reset to default</button>
                             </div>
+                            <div class="text-[11px] text-gray-400">Or direct upload:</div>
+                            <input type="file" wire:model="new_favicon" accept="image/*" class="text-xs text-gray-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-xl file:border-0 file:text-[11px] file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 dark:file:bg-gray-700 dark:file:text-gray-200">
+                            <div wire:loading wire:target="new_favicon" class="text-[11px] text-indigo-600">Uploading preview...</div>
                         </div>
                     </div>
                     <p class="text-[11px] text-gray-400">Recommended: Square PNG/ICO image (32x32px or 64x64px).</p>
@@ -323,12 +410,16 @@ new class extends Component {
                                 <span class="text-xs text-gray-400">No logo</span>
                             @endif
                         </div>
-                        <div class="flex-1 space-y-1.5">
-                            <input type="file" wire:model="new_logo" accept="image/*" class="text-xs text-gray-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 dark:file:bg-gray-700 dark:file:text-gray-200">
-                            <div wire:loading wire:target="new_logo" class="text-[11px] text-indigo-600">Uploading preview...</div>
-                            <div class="flex items-center gap-2">
+                        <div class="flex-1 space-y-2">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" wire:click="openMediaPicker('logo')" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
+                                    🖼️ Choose from Media Library
+                                </button>
                                 <button type="button" wire:click="removeLogo" class="text-[11px] text-red-500 hover:underline">Reset to default</button>
                             </div>
+                            <div class="text-[11px] text-gray-400">Or direct upload:</div>
+                            <input type="file" wire:model="new_logo" accept="image/*" class="text-xs text-gray-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-xl file:border-0 file:text-[11px] file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 dark:file:bg-gray-700 dark:file:text-gray-200">
+                            <div wire:loading wire:target="new_logo" class="text-[11px] text-indigo-600">Uploading preview...</div>
                         </div>
                     </div>
                     <p class="text-[11px] text-gray-400">Appears in navbar, mobile menu, and order notifications.</p>
@@ -690,4 +781,90 @@ new class extends Component {
             Save All Settings
         </button>
     </div>
+
+    <!-- Media Picker Modal -->
+    @if($showMediaPicker)
+        <div class="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white dark:bg-gray-800 rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-gray-100 dark:border-gray-700 overflow-hidden">
+                <div class="p-5 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between">
+                    <div>
+                        <h3 class="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                            <span>🖼️ Select {{ ucfirst($pickerTarget) }} from Media Library</span>
+                        </h3>
+                        <p class="text-xs text-gray-400 mt-0.5">Pick an existing asset or drop/upload a new one directly into your library.</p>
+                    </div>
+                    <button type="button" wire:click="closeMediaPicker" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-xl font-bold p-1">
+                        &times;
+                    </button>
+                </div>
+
+                {{-- Live Search & Drag-Drop Dropzone --}}
+                <div class="px-5 py-3 border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/50 space-y-2.5">
+                    <div class="relative">
+                        <input type="text" wire:model.live.debounce.300ms="mediaSearch" placeholder="Filter existing library images by title or filename..."
+                               class="w-full text-xs rounded-xl border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-white pl-9 pr-4 py-2 focus:ring-indigo-500 focus:border-indigo-500">
+                        <svg class="w-4 h-4 text-gray-400 absolute left-3 top-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 1114 0z"/>
+                        </svg>
+                    </div>
+
+                    {{-- Drag & Drop / Upload from folder dropzone --}}
+                    <label class="cursor-pointer border-2 border-dashed border-indigo-300 dark:border-indigo-700/60 hover:border-indigo-500 rounded-xl p-3 flex items-center justify-center gap-3 bg-white dark:bg-gray-800/80 transition-all hover:bg-indigo-50/30 group">
+                        <div class="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950 flex items-center justify-center text-indigo-600 dark:text-indigo-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                            </svg>
+                        </div>
+                        <div class="text-left">
+                            <span class="text-xs font-semibold text-gray-800 dark:text-gray-200 block">
+                                Image not here? <span class="text-indigo-600 dark:text-indigo-400 underline font-bold">Upload from Folder</span> or drag & drop here
+                            </span>
+                            <span class="text-[10px] text-gray-400 block">Saves permanently to server library & auto-selects for {{ $pickerTarget }}.</span>
+                        </div>
+                        <input type="file" wire:model="modalUploads" accept="image/*" class="hidden">
+                    </label>
+
+                    <div wire:loading wire:target="modalUploads" class="text-xs text-indigo-600 font-semibold flex items-center gap-2">
+                        <svg class="animate-spin w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>
+                        Uploading photo to server & setting {{ $pickerTarget }}...
+                    </div>
+                </div>
+
+                <div class="p-5 overflow-y-auto flex-1">
+                    @if($availableMedia->isEmpty())
+                        <div class="py-12 text-center text-gray-400">
+                            <p class="text-sm">No images currently in Media Library.</p>
+                            <span class="text-xs text-indigo-600">Use the dropzone above to upload your first image.</span>
+                        </div>
+                    @else
+                        <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
+                            @foreach($availableMedia as $mediaItem)
+                                @php
+                                    $isSelected = ($pickerTarget === 'logo' && $site_logo === $mediaItem->url) || ($pickerTarget === 'favicon' && $site_favicon === $mediaItem->url);
+                                @endphp
+                                <div wire:click="selectSettingMedia('{{ $mediaItem->url }}')"
+                                     class="relative group rounded-xl overflow-hidden border-2 cursor-pointer aspect-square transition-all {{ $isSelected ? 'border-indigo-600 ring-2 ring-indigo-500 ring-offset-2' : 'border-gray-200 dark:border-gray-700 hover:border-gray-400' }}">
+                                    <img src="{{ $mediaItem->url }}" class="w-full h-full object-contain p-1 bg-white dark:bg-gray-900">
+                                    @if($isSelected)
+                                        <div class="absolute inset-0 bg-indigo-600/30 flex items-center justify-center">
+                                            <span class="w-6 h-6 rounded-full bg-indigo-600 text-white flex items-center justify-center text-xs font-bold shadow">✓</span>
+                                        </div>
+                                    @endif
+                                    <div class="absolute bottom-0 inset-x-0 p-1 bg-black/60 text-white text-[9px] truncate">
+                                        {{ $mediaItem->original_name ?? $mediaItem->filename }}
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+
+                <div class="p-4 bg-gray-50 dark:bg-gray-900 border-t border-gray-100 dark:border-gray-700 flex items-center justify-end">
+                    <button type="button" wire:click="closeMediaPicker" class="px-5 py-2 rounded-xl text-xs font-bold text-gray-700 dark:text-gray-200 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
 </div>

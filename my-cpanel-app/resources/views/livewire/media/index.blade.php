@@ -159,11 +159,27 @@ new class extends Component {
         Uploading and optimizing selected photos... Please wait.
     </div>
 
+    {{-- Drag & Drop / Upload From Folder Dropzone --}}
+    <label class="cursor-pointer border-2 border-dashed border-indigo-300 dark:border-indigo-700 hover:border-indigo-500 rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-center gap-4 bg-white dark:bg-gray-800 transition-all hover:bg-indigo-50/20 group text-center sm:text-left">
+        <div class="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-900/40 flex items-center justify-center text-indigo-600 dark:text-indigo-400 group-hover:scale-110 transition-transform flex-shrink-0">
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+            </svg>
+        </div>
+        <div>
+            <div class="text-sm font-semibold text-gray-800 dark:text-gray-200">
+                Drag &amp; drop images here, or <span class="text-indigo-600 dark:text-indigo-400 underline font-bold">browse folders to upload</span>
+            </div>
+            <p class="text-xs text-gray-400 mt-0.5">Supports PNG, JPG, WEBP, SVG up to 10MB each. Images are instantly available across products and settings.</p>
+        </div>
+        <input type="file" wire:model="uploads" multiple accept="image/*" class="hidden">
+    </label>
+
     {{-- Filter & Search Toolbar --}}
     <div class="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white dark:bg-gray-800 p-4 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
         <div class="relative w-full sm:w-80">
             <svg class="w-4 h-4 text-gray-400 absolute left-3 top-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 1114 0z"/>
             </svg>
             <input type="text" wire:model.live.debounce.300ms="search" placeholder="Search images by name..."
                    class="w-full pl-9 pr-4 py-2 text-xs rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/50 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
