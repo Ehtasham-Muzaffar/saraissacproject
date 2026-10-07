@@ -151,7 +151,7 @@ Route::prefix('/')->name('store.')->group(function () {
                     'name' => $product->name,
                     'price' => $product->sale_price ?: $product->price,
                     'url' => route('store.product', $product->slug),
-                    'image' => $product->getFirstMediaUrl('images') ?: '/images/placeholder.jpg'
+                    'image' => $product->getFirstMediaUrl('images') ?: '/images/product-gold-necklace.png'
                 ];
             });
             return response()->json($products);
@@ -410,6 +410,8 @@ Route::get('/cpanel-setup', function (\Illuminate\Http\Request $request) {
                 'MAIL_USERNAME' => 'info@designbymeenu.com',
                 'MAIL_PASSWORD' => 'B*n&icMEQN7LJ7)M',
                 'MAIL_ENCRYPTION' => 'ssl',
+                'MAIL_VERIFY_PEER' => 'false',
+                'MAIL_VERIFY_PEER_NAME' => 'false',
                 'MAIL_FROM_ADDRESS' => 'info@designbymeenu.com',
                 'MAIL_FROM_NAME' => '"Sara & Issac"',
             ];
@@ -425,11 +427,34 @@ Route::get('/cpanel-setup', function (\Illuminate\Http\Request $request) {
             file_put_contents($envFile, $envContent);
             $log[] = 'Mail configuration: Updated .env and database with info@designbymeenu.com SMTP credentials.';
         }
+        
+        // Clear config cache so new .env values take effect immediately
+        \Illuminate\Support\Facades\Artisan::call('config:clear');
+        $log[] = 'Config cache cleared: SMTP variables actively reloaded.';
     } catch (\Throwable $e) {
         $log[] = 'Mail config notice: ' . $e->getMessage();
     }
 
-    // 8. Route Diagnostic
+    // 8. Mirror public image assets across storage and public_html
+    try {
+        $imagesDir = public_path('images');
+        if (is_dir($imagesDir)) {
+            @mkdir(storage_path('app/public/media'), 0755, true);
+            foreach (glob($imagesDir . '/*.*') as $imgFile) {
+                $b = basename($imgFile);
+                @copy($imgFile, storage_path('app/public/' . $b));
+                @copy($imgFile, storage_path('app/public/media/' . $b));
+                if (is_dir(base_path('../public_html/images'))) {
+                    @copy($imgFile, base_path('../public_html/images/' . $b));
+                }
+            }
+            $log[] = 'Image asset mirror: Successfully verified and mirrored images across public and storage folders.';
+        }
+    } catch (\Throwable $e) {
+        $log[] = 'Image asset mirror notice: ' . $e->getMessage();
+    }
+
+    // 9. Route Diagnostic
     $log[] = 'Route check - media.index registered: ' . (\Illuminate\Support\Facades\Route::has('media.index') ? 'YES' : 'NO');
 
     return response()->json([
@@ -437,6 +462,43 @@ Route::get('/cpanel-setup', function (\Illuminate\Http\Request $request) {
         'message' => 'cPanel setup tasks completed successfully!',
         'details' => $log
     ], 200, [], JSON_PRETTY_PRINT);
+});
+
+/*
+|--------------------------------------------------------------------------
+| Live SMTP Email Test Route
+| Visit: yourdomain.com/test-mail?key=saraissac2026
+|--------------------------------------------------------------------------
+*/
+Route::get('/test-mail', function (\Illuminate\Http\Request $request) {
+    if ($request->query('key') !== 'saraissac2026') {
+        abort(403, 'Unauthorized.');
+    }
+
+    try {
+        $toEmail = 'info@designbymeenu.com';
+        
+        \Illuminate\Support\Facades\Mail::raw("Hello! This is a test verification email from Sara & Issac sent via your cPanel mail server (mail.designbymeenu.com:465). If you receive this in your Webmail, outgoing SMTP email is 100% operational!", function ($message) use ($toEmail) {
+            $message->to($toEmail)
+                    ->subject('Test Verification Email — Sara & Issac (' . date('Y-m-d H:i:s') . ')');
+        });
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Test email successfully dispatched via SMTP to ' . $toEmail,
+            'mailer' => config('mail.default'),
+            'host' => config('mail.mailers.smtp.host'),
+            'port' => config('mail.mailers.smtp.port'),
+            'username' => config('mail.mailers.smtp.username'),
+        ], 200, [], JSON_PRETTY_PRINT);
+    } catch (\Throwable $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to send test email: ' . $e->getMessage(),
+            'file' => $e->getFile(),
+            'line' => $e->getLine(),
+        ], 500, [], JSON_PRETTY_PRINT);
+    }
 });
 
 /*

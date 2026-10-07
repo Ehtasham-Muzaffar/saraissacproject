@@ -40,7 +40,7 @@
                             
                             {{-- Image --}}
                             <a href="#" class="w-24 sm:w-32 aspect-[3/4] bg-gray-50 rounded-xl overflow-hidden flex-shrink-0">
-                                <img src="{{ $item['image'] }}" alt="{{ $item['name'] }}" class="w-full h-full object-cover">
+                                <img src="{{ $item['image'] }}" alt="{{ $item['name'] }}" class="w-full h-full object-cover" onerror="this.onerror=null;this.src='/images/product-gold-necklace.png'">
                             </a>
                             
                             {{-- Details --}}

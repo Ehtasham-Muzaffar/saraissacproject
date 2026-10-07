@@ -10,7 +10,7 @@
             <div class="flex gap-4 group">
                 {{-- Product Image --}}
                 <div class="w-20 h-24 flex-shrink-0 rounded-xl overflow-hidden bg-gray-50 border border-gray-100 relative">
-                    <img src="{{ $item['image'] }}" alt="{{ $item['name'] }}" class="w-full h-full object-cover">
+                    <img src="{{ $item['image'] }}" alt="{{ $item['name'] }}" class="w-full h-full object-cover" onerror="this.onerror=null;this.src='/images/product-gold-necklace.png'">
                 </div>
 
                 {{-- Product Details --}}

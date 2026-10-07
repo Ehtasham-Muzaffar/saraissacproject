@@ -16,16 +16,24 @@ Whether you are seeking a refined look for a high-profile event or an effortless
     if (isset($product)) {
         if ($product->hasMedia('images')) {
             $images = $product->getMedia('images')->map(function($m) {
+                if ($m->file_name && (file_exists(public_path('images/' . $m->file_name)) || (is_dir(base_path('../public_html')) && file_exists(base_path('../public_html/images/' . $m->file_name))))) {
+                    return '/images/' . $m->file_name;
+                }
                 $u = $m->getUrl();
                 return preg_match('/\/storage\/.*$/', $u, $match) ? $match[0] : $u;
             })->toArray();
         }
         if (empty($images) && !empty($product->image_path)) {
-            $images = [$product->image_path];
+            $base = basename($product->image_path);
+            if (file_exists(public_path('images/' . $base)) || (is_dir(base_path('../public_html')) && file_exists(base_path('../public_html/images/' . $base)))) {
+                $images = ['/images/' . $base];
+            } else {
+                $images = [$product->image_path];
+            }
         }
     }
     if (empty($images)) {
-        $images = ['/images/product-gold-necklace.png'];
+        $images = [$product->getFirstMediaUrl('images')];
     }
     $mainImage = $images[0];
 @endphp
@@ -298,7 +306,7 @@ Whether you are seeking a refined look for a high-profile event or an effortless
             @forelse($relatedProducts as $related)
             <a href="{{ route('store.product', $related->slug) }}" class="group block">
                 <div class="aspect-square bg-gray-50 mb-4 overflow-hidden relative border border-gray-100">
-                    <img src="{{ $related->getFirstMediaUrl('images') ?: '/images/placeholder.jpg' }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                    <img src="{{ $related->getFirstMediaUrl('images') ?: '/images/product-gold-necklace.png' }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.onerror=null;this.src='/images/product-gold-necklace.png'">
                     @if($related->sale_price)
                         <span class="absolute top-2 left-2 bg-[var(--c-emerald)] text-white text-[10px] font-bold px-2 py-1 rounded shadow-sm">SALE!</span>
                     @endif

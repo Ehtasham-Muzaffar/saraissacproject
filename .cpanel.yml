@@ -10,6 +10,7 @@ deployment:
     - /bin/cp -rf my-cpanel-app/public/* /home/designby/public_html/
     - /bin/cp -f my-cpanel-app/public/.htaccess /home/designby/public_html/.htaccess
     - /bin/cp -rf my-cpanel-app/public/build /home/designby/saraissac_core/public/
+    - /bin/cp -rf my-cpanel-app/public/images /home/designby/saraissac_core/public/
     - /bin/rm -f /home/designby/saraissac_core/bootstrap/cache/routes*.php
     - /bin/rm -f /home/designby/saraissac_core/bootstrap/cache/config*.php
     - /bin/rm -f /home/designby/saraissac_core/bootstrap/cache/compiled.php

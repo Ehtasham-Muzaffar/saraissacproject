@@ -131,7 +131,8 @@
                                     <img src="{{ $item->getFirstMediaUrl('images') }}"
                                          alt="{{ $item->name }}"
                                          class="card-image w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                                         loading="lazy">
+                                         loading="lazy"
+                                         onerror="this.onerror=null;this.src='/images/product-gold-necklace.png'">
                                 @else
                                     <div class="w-full h-full bg-neutral-100 flex items-center justify-center text-neutral-400 text-xs tracking-widest uppercase font-light">No Image</div>
                                 @endif

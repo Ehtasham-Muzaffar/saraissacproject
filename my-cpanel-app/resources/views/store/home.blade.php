@@ -223,7 +223,8 @@
                                 <img src="{{ $product->getFirstMediaUrl('images') }}"
                                      alt="{{ $product->name }}"
                                      class="card-image w-full h-full object-cover"
-                                     loading="lazy">
+                                     loading="lazy"
+                                     onerror="this.onerror=null;this.src='/images/product-gold-necklace.png'">
                             @else
                                 <div class="w-full h-full flex flex-col items-center justify-center text-gray-300 gap-2">
                                     <svg class="w-12 h-12" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">

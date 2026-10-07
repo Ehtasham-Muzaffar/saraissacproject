@@ -180,12 +180,12 @@ class CheckoutController extends Controller
                 }
 
                 // 2. Send new order alert to the Store Admin
-                $adminEmail = Setting::get('contact_email') ?: (User::find(1)?->email ?: config('mail.from.address'));
+                $adminEmail = Setting::get('contact_email', 'info@designbymeenu.com') ?: 'info@designbymeenu.com';
                 if ($adminEmail && filter_var($adminEmail, FILTER_VALIDATE_EMAIL) && strtolower($adminEmail) !== strtolower($request->email)) {
                     Mail::to($adminEmail)->send(new OrderCreated($order));
                 }
-            } catch (\Exception $e) {
-                \Log::warning('Order email could not be sent: ' . $e->getMessage());
+            } catch (\Throwable $e) {
+                \Log::error('Order email sending notice: ' . $e->getMessage() . ' at ' . $e->getFile() . ':' . $e->getLine());
             }
 
             return redirect()->route('checkout.success', ['order' => $order->id]);

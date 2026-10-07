@@ -34,7 +34,7 @@ class CartController extends Controller
                 'name' => $product->name,
                 'quantity' => $request->qty,
                 'price' => $product->sale_price ?: $product->price,
-                'image' => $product->getFirstMediaUrl('images') ?: '/images/placeholder.jpg',
+                'image' => $product->getFirstMediaUrl('images') ?: '/images/product-gold-necklace.png',
                 'size' => $request->size,
                 'color' => $request->color,
             ];

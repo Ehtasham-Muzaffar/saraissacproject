@@ -38,6 +38,12 @@ class Product extends Model implements HasMedia
     {
         $media = $this->getFirstMedia($collectionName);
         if ($media) {
+            // 1. Check direct public static image first (bypasses shared hosting symlink blocks)
+            $directFilename = $media->file_name;
+            if ($directFilename && (file_exists(public_path('images/' . $directFilename)) || (is_dir(base_path('../public_html')) && file_exists(base_path('../public_html/images/' . $directFilename))))) {
+                return '/images/' . $directFilename;
+            }
+
             $url = $media->getUrl($conversionName);
             if (!empty($url)) {
                 // Strip scheme + host if it starts with localhost or non-relative domain to guarantee it loads
@@ -48,8 +54,17 @@ class Product extends Model implements HasMedia
             }
         }
 
-        // Fallback to image_path if chosen from Media Library or seeder
-        return $this->image_path ?: '/images/product-gold-necklace.png';
+        // 2. Check image_path if chosen from Media Library or seeder
+        if (!empty($this->image_path)) {
+            $base = basename($this->image_path);
+            if (file_exists(public_path('images/' . $base)) || (is_dir(base_path('../public_html')) && file_exists(base_path('../public_html/images/' . $base)))) {
+                return '/images/' . $base;
+            }
+            return $this->image_path;
+        }
+
+        // 3. Fallback default image
+        return '/images/product-gold-necklace.png';
     }
 
     public function getImageUrlAttribute(): string

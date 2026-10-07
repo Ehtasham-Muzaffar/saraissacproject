@@ -213,7 +213,7 @@
                             @php $subtotal += $item['price'] * $item['quantity']; @endphp
                             <div class="flex gap-4">
                                 <div class="w-16 h-20 bg-white rounded-lg border border-gray-100 flex-shrink-0 overflow-hidden relative">
-                                    <img src="{{ $item['image'] }}" class="w-full h-full object-cover">
+                                    <img src="{{ $item['image'] }}" class="w-full h-full object-cover" onerror="this.onerror=null;this.src='/images/product-gold-necklace.png'">
                                     <span class="absolute -top-2 -right-2 w-5 h-5 bg-gray-900 text-white text-[10px] font-bold flex items-center justify-center rounded-full">{{ $item['quantity'] }}</span>
                                 </div>
                                 <div class="flex-1 pt-1">
