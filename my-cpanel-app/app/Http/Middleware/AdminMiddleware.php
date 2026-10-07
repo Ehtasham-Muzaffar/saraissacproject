@@ -23,7 +23,7 @@ class AdminMiddleware
         $user = auth()->user();
 
         if (!$user->isAdmin()) {
-            abort(403, 'Unauthorized. Administrator access required.');
+            return redirect()->route('store.home')->with('error', 'Access restricted. You do not have administrator permissions.');
         }
 
         return $next($request);

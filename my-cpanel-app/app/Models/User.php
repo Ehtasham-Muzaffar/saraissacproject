@@ -34,14 +34,29 @@ class User extends Authenticatable
         'role',
     ];
 
+    protected static function booted(): void
+    {
+        static::creating(function ($user) {
+            if (empty($user->role)) {
+                $user->role = 'user';
+            }
+        });
+    }
+
     /**
      * Check if user is an administrator
      */
     public function isAdmin(): bool
     {
-        return $this->id === 1
-            || $this->role === 'admin'
-            || (method_exists($this, 'hasRole') && ($this->hasRole('Super Admin') || $this->hasRole('Manager')));
+        return (int) $this->id === 1 || $this->role === 'admin';
+    }
+
+    /**
+     * Check if user is the primary master administrator
+     */
+    public function isPrimaryAdmin(): bool
+    {
+        return (int) $this->id === 1;
     }
 
     /**

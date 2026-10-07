@@ -246,6 +246,7 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Volt::route('/customers', 'customers.index')->name('customers.index');
     Volt::route('/inventory', 'inventory.index')->name('inventory.index');
     Volt::route('/coupons', 'coupons.index')->name('coupons.index');
+    Volt::route('/users', 'users.index')->name('users.index');
     Volt::route('/settings', 'settings.index')->name('settings.index');
 });
 
@@ -339,11 +340,12 @@ Route::get('/cpanel-setup', function (\Illuminate\Http\Request $request) {
         $log[] = 'Media Library sync error: ' . $e->getMessage();
     }
 
-    // 6. Ensure Super Admin / First User has admin role
+    // 6. Ensure Master Admin (ID 1) is admin and all other users are user role
     try {
         if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'role')) {
-            \App\Models\User::where('id', 1)->orWhere('email', 'admin@example.com')->update(['role' => 'admin']);
-            $log[] = 'Admin user role: Verified and granted for site administrators.';
+            \App\Models\User::where('id', 1)->update(['role' => 'admin']);
+            \App\Models\User::where('id', '>', 1)->whereNull('role')->update(['role' => 'user']);
+            $log[] = 'Admin user role: Primary Admin (ID 1) verified as admin. All customer accounts secured as role user.';
         }
     } catch (\Throwable $e) {
         $log[] = 'User role sync error: ' . $e->getMessage();

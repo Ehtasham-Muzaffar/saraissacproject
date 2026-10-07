@@ -18,9 +18,14 @@ new #[Layout('layouts.guest')] class extends Component
 
         $this->form->authenticate();
 
-        Session::regenerate();
+        /** @var \App\Models\User|null $user */
+        $user = auth()->user();
 
-        $this->redirectIntended(default: route('dashboard', absolute: false), navigate: true);
+        if ($user && $user->isAdmin()) {
+            $this->redirectIntended(default: route('dashboard', absolute: false), navigate: true);
+        } else {
+            $this->redirectIntended(default: route('store.home', absolute: false), navigate: true);
+        }
     }
 }; ?>
 
