@@ -199,7 +199,8 @@ Route::prefix('/')->name('store.')->group(function () {
 
     Route::get('/checkout', [\App\Http\Controllers\Store\CheckoutController::class, 'index'])->name('checkout');
     Route::post('/checkout', [\App\Http\Controllers\Store\CheckoutController::class, 'store'])->name('checkout.store');
-    Route::get('/checkout/success/{order?}', [\App\Http\Controllers\Store\CheckoutController::class, 'success'])->name('checkout.success');
+    Route::get('/checkout/success', [\App\Http\Controllers\Store\CheckoutController::class, 'success'])->name('checkout.success');
+    Route::get('/checkout/success/{order}', [\App\Http\Controllers\Store\CheckoutController::class, 'success'])->name('checkout.success.param');
 
     // My Orders (auth optional — gate inside the view)
     Route::view('/my-orders', 'store.orders')->name('orders');
@@ -249,8 +250,9 @@ Route::prefix('/')->name('store.')->group(function () {
     Route::view('/sitemap', 'pages.sitemap')->name('sitemap');
 });
 
-// Universal Checkout Success Route Alias (ensures route('checkout.success') and route('store.checkout.success') both work)
-Route::get('/checkout/success/{order?}', [\App\Http\Controllers\Store\CheckoutController::class, 'success'])->name('checkout.success');
+// Universal Checkout Success Route Aliases (ensures both plain and parameter URLs resolve)
+Route::get('/checkout/success', [\App\Http\Controllers\Store\CheckoutController::class, 'success'])->name('checkout.success.global');
+Route::get('/checkout/success/{order}', [\App\Http\Controllers\Store\CheckoutController::class, 'success'])->name('checkout.success.param.global');
 
 /*
 |--------------------------------------------------------------------------
@@ -372,9 +374,10 @@ Route::get('/cpanel-setup', function (\Illuminate\Http\Request $request) {
             }
         }
         
+        \Illuminate\Support\Facades\Artisan::call('route:clear');
         \Illuminate\Support\Facades\Artisan::call('view:clear');
         \Illuminate\Support\Facades\Artisan::call('cache:clear');
-        $log[] = 'Caches cleared: optimize:clear, view:clear, and bootstrap cache files refreshed.';
+        $log[] = 'Caches cleared: optimize:clear, route:clear, view:clear, and bootstrap cache files refreshed.';
     } catch (\Throwable $e) {
         $log[] = 'Cache clearing notice: ' . $e->getMessage();
     }

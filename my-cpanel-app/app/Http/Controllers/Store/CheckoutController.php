@@ -208,8 +208,11 @@ class CheckoutController extends Controller
                 \Log::error('Order email sending error: ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
             }
 
-            // Generate success URL safely and directly
-            $successUrl = url('/checkout/success/' . $order->id);
+            // Store last placed order ID in session as an extra safety net
+            session()->put('last_order_id', $order->id);
+
+            // Generate success URL with query parameter (works universally on all cPanel Apache setups)
+            $successUrl = url('/checkout/success?order=' . $order->id);
             return redirect($successUrl);
 
         } catch (\Throwable $e) {
@@ -223,10 +226,16 @@ class CheckoutController extends Controller
 
     public function success(Request $request, $order = null)
     {
-        $orderId = $order ?: $request->query('order', $request->order);
+        $orderId = $order 
+            ?: $request->query('order') 
+            ?: $request->order 
+            ?: session()->get('last_order_id') 
+            ?: \App\Models\Order::latest()->value('id');
+
         if (!$orderId) {
             return redirect()->route('store.shop');
         }
+
         $order = Order::with(['items', 'customer'])->findOrFail($orderId);
         return view('store.checkout-success', compact('order'));
     }
