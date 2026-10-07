@@ -27,6 +27,7 @@
     <meta name="description" content="@yield('meta_description', $metaDescription ?? $defaultMetaDesc)">
     <meta name="keywords" content="@yield('meta_keywords', $defaultKeywords)">
     <meta name="robots" content="index, follow">
+    <meta name="google-site-verification" content="google0212a8a33be736b6">
     <meta property="og:title" content="@yield('title', $title ?? $defaultMetaTitle)">
     <meta property="og:description" content="@yield('meta_description', $metaDescription ?? $defaultMetaDesc)">
     <meta property="og:type" content="website">

@@ -254,6 +254,11 @@ Route::prefix('/')->name('store.')->group(function () {
 Route::get('/checkout/success', [\App\Http\Controllers\Store\CheckoutController::class, 'success'])->name('checkout.success.global');
 Route::get('/checkout/success/{order}', [\App\Http\Controllers\Store\CheckoutController::class, 'success'])->name('checkout.success.param.global');
 
+// Google Search Console Site Verification File
+Route::get('/google0212a8a33be736b6.html', function () {
+    return response('google-site-verification: google0212a8a33be736b6.html', 200, ['Content-Type' => 'text/html']);
+});
+
 /*
 |--------------------------------------------------------------------------
 | ADMIN / DASHBOARD ROUTES (Auth Protected)
@@ -475,6 +480,11 @@ Route::get('/cpanel-setup', function (\Illuminate\Http\Request $request) {
                 }
             }
             $log[] = 'Image asset mirror: Successfully verified and mirrored images across public and storage folders.';
+        // Copy Google Search Console verification file to public_html root
+        $gFile = public_path('google0212a8a33be736b6.html');
+        if (file_exists($gFile) && is_dir(base_path('../public_html'))) {
+            @copy($gFile, base_path('../public_html/google0212a8a33be736b6.html'));
+            $log[] = 'Google Search Console: Copied google0212a8a33be736b6.html to public_html root.';
         }
     } catch (\Throwable $e) {
         $log[] = 'Image asset mirror notice: ' . $e->getMessage();
