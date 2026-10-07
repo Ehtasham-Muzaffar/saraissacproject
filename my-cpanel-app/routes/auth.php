@@ -7,8 +7,11 @@ use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
 
 Route::middleware('guest')->group(function () {
-    Volt::route('register', 'pages.auth.register')
-        ->name('register');
+    // Public user registration is permanently disabled for security.
+    // Accounts can only be created by administrators from the backend dashboard (/users).
+    Route::match(['GET', 'POST'], 'register', function () {
+        return redirect()->route('login');
+    })->name('register');
 
     Volt::route('login', 'pages.auth.login')
         ->name('login');
