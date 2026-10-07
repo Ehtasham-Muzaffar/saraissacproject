@@ -319,15 +319,22 @@ Route::get('/cpanel-setup', function (\Illuminate\Http\Request $request) {
         $log[] = 'Migration error: ' . $e->getMessage();
     }
 
-    // 3. Clear and optimize caches
+    // 3. Clear all caches safely
     try {
         \Illuminate\Support\Facades\Artisan::call('optimize:clear');
-        \Illuminate\Support\Facades\Artisan::call('config:cache');
-        \Illuminate\Support\Facades\Artisan::call('route:cache');
-        \Illuminate\Support\Facades\Artisan::call('view:cache');
-        $log[] = 'Caches: Config, routes, and views compiled for production.';
+        
+        // Remove any stale bootstrap cache files
+        foreach (glob(base_path('bootstrap/cache/*.php')) as $cacheFile) {
+            if (!str_contains($cacheFile, 'packages.php') && !str_contains($cacheFile, 'services.php')) {
+                @unlink($cacheFile);
+            }
+        }
+        
+        \Illuminate\Support\Facades\Artisan::call('view:clear');
+        \Illuminate\Support\Facades\Artisan::call('cache:clear');
+        $log[] = 'Caches cleared: optimize:clear, view:clear, and bootstrap cache files refreshed.';
     } catch (\Throwable $e) {
-        $log[] = 'Cache error: ' . $e->getMessage();
+        $log[] = 'Cache clearing notice: ' . $e->getMessage();
     }
 
     // 4. Ensure default categories

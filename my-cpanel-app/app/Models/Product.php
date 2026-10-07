@@ -36,14 +36,16 @@ class Product extends Model implements HasMedia
      */
     public function getFirstMediaUrl(string $collectionName = 'images', string $conversionName = ''): string
     {
-        $url = parent::getFirstMediaUrl($collectionName, $conversionName);
-
-        if (!empty($url)) {
-            // Strip scheme + host if it starts with localhost or non-relative domain to guarantee it loads
-            if (preg_match('/\/storage\/.*$/', $url, $matches)) {
-                return $matches[0];
+        $media = $this->getFirstMedia($collectionName);
+        if ($media) {
+            $url = $media->getUrl($conversionName);
+            if (!empty($url)) {
+                // Strip scheme + host if it starts with localhost or non-relative domain to guarantee it loads
+                if (preg_match('/\/storage\/.*$/', $url, $matches)) {
+                    return $matches[0];
+                }
+                return $url;
             }
-            return $url;
         }
 
         // Fallback to image_path if chosen from Media Library or seeder

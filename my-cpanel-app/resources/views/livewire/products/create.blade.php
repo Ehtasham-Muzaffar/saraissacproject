@@ -414,7 +414,7 @@ new class extends Component {
                     @if($availableMedia->isEmpty())
                         <div class="py-12 text-center text-gray-400">
                             <p class="text-sm">No images currently in Media Library.</p>
-                            <a href="{{ route('media.index') }}" target="_blank" class="text-xs text-indigo-600 hover:underline mt-2 inline-block">Upload photos in Media Library &rarr;</a>
+                            <a href="{{ \Illuminate\Support\Facades\Route::has('media.index') ? route('media.index') : url('/media') }}" target="_blank" class="text-xs text-indigo-600 hover:underline mt-2 inline-block">Upload photos in Media Library &rarr;</a>
                         </div>
                     @else
                         <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
