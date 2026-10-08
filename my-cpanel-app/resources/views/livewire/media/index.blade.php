@@ -27,12 +27,13 @@ new class extends Component {
             'uploads.*' => 'image|max:15360', // 15MB
         ]);
 
+        $uploadedCount = count($this->uploads);
         foreach ($this->uploads as $file) {
             SiteMedia::storeUploadedFile($file, 'uploads');
         }
 
         $this->uploads = [];
-        session()->flash('message', 'Photos uploaded and added to library successfully.');
+        session()->flash('message', "{$uploadedCount} photo(s) uploaded and added to library successfully.");
     }
 
     public function toggleSelect($id): void
@@ -168,7 +169,57 @@ new class extends Component {
 };
 ?>
 
-<div class="space-y-6" x-data="{ copySuccess: false }">
+<div class="space-y-6 relative"
+     x-data="{
+        copySuccess: false,
+        isPageDropping: false,
+        dragCounter: 0,
+        handleFiles(files) {
+            if (!files || files.length === 0) return;
+            const dt = new DataTransfer();
+            for (let i = 0; i < files.length; i++) {
+                if (files[i].type.startsWith('image/') || /\.(jpe?g|png|webp|svg|gif|bmp|avif)$/i.test(files[i].name)) {
+                    dt.items.add(files[i]);
+                }
+            }
+            if (dt.files.length === 0) {
+                alert('Please drop valid image files (JPG, PNG, WEBP, SVG).');
+                return;
+            }
+            const input = document.getElementById('media-upload-input');
+            if (input) {
+                input.files = dt.files;
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+        }
+     }"
+     @dragenter.prevent="dragCounter++; isPageDropping = true"
+     @dragleave.prevent="dragCounter--; if (dragCounter <= 0) { isPageDropping = false; dragCounter = 0; }"
+     @dragover.prevent
+     @drop.prevent="isPageDropping = false; dragCounter = 0; handleFiles($event.dataTransfer ? $event.dataTransfer.files : null)">
+
+    {{-- Full-Screen Drag & Drop Overlay --}}
+    <div x-show="isPageDropping"
+         x-transition:enter="transition ease-out duration-200"
+         x-transition:enter-start="opacity-0 backdrop-blur-none"
+         x-transition:enter-end="opacity-100 backdrop-blur-md"
+         x-transition:leave="transition ease-in duration-150"
+         x-transition:leave-start="opacity-100 backdrop-blur-md"
+         x-transition:leave-end="opacity-0 backdrop-blur-none"
+         class="fixed inset-0 z-50 bg-indigo-950/80 backdrop-blur-md flex flex-col items-center justify-center p-6 text-white pointer-events-none"
+         style="display: none;">
+        <div class="border-4 border-dashed border-indigo-400/80 bg-indigo-900/60 rounded-3xl p-10 max-w-lg w-full flex flex-col items-center text-center shadow-2xl animate-pulse">
+            <div class="w-20 h-20 rounded-2xl bg-indigo-500/30 text-indigo-300 flex items-center justify-center text-4xl mb-4 border border-indigo-400/30">
+                📥
+            </div>
+            <h3 class="text-2xl font-black text-white">Drop Photos Anywhere</h3>
+            <p class="text-indigo-200 text-sm mt-2">Release 1 or all images to immediately upload to the Media Library.</p>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 text-xs font-semibold mt-4">
+                ✨ Auto-generates Alt tags for SEO
+            </span>
+        </div>
+    </div>
+
     {{-- Header Banner --}}
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
         <div>
@@ -178,7 +229,7 @@ new class extends Component {
                 </div>
                 <div>
                     <h2 class="text-xl font-bold text-gray-900 dark:text-white">Media Library</h2>
-                    <p class="text-xs text-gray-500 dark:text-gray-400">Upload, organize, bulk delete, and customize Alt tags for SEO across your store.</p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">Drag &amp; drop photos, bulk select &amp; delete, and customize Alt tags for SEO.</p>
                 </div>
             </div>
         </div>
@@ -216,8 +267,15 @@ new class extends Component {
         Uploading and optimizing selected photos... Please wait.
     </div>
 
-    {{-- Drag & Drop / Upload Dropzone --}}
-    <label class="cursor-pointer border-2 border-dashed border-indigo-300 dark:border-indigo-700 hover:border-indigo-500 rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-center gap-4 bg-white dark:bg-gray-800 transition-all hover:bg-indigo-50/20 group text-center sm:text-left">
+    {{-- Interactive Drag & Drop Dropzone --}}
+    <div x-data="{ isZoneHovered: false }"
+         @click="$refs.mainFileInput.click()"
+         @dragover.prevent="isZoneHovered = true"
+         @dragleave.prevent="isZoneHovered = false"
+         @drop.prevent="isZoneHovered = false; handleFiles($event.dataTransfer ? $event.dataTransfer.files : null)"
+         :class="isZoneHovered ? 'border-indigo-600 bg-indigo-50/80 dark:bg-indigo-950/50 ring-4 ring-indigo-500/20 scale-[1.01]' : 'border-indigo-300 dark:border-indigo-700 hover:border-indigo-500 bg-white dark:bg-gray-800 hover:bg-indigo-50/20'"
+         class="cursor-pointer border-2 border-dashed rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-center gap-4 transition-all group text-center sm:text-left select-none">
+        
         <div class="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-900/40 flex items-center justify-center text-indigo-600 dark:text-indigo-400 group-hover:scale-110 transition-transform flex-shrink-0">
             <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
@@ -225,12 +283,14 @@ new class extends Component {
         </div>
         <div>
             <div class="text-sm font-semibold text-gray-800 dark:text-gray-200">
-                Drag &amp; drop images here, or <span class="text-indigo-600 dark:text-indigo-400 underline font-bold">browse folders to upload</span>
+                <span x-show="!isZoneHovered">Drag &amp; drop 1 or all images here, or <span class="text-indigo-600 dark:text-indigo-400 underline font-bold">browse folders to upload</span></span>
+                <span x-show="isZoneHovered" class="text-indigo-600 dark:text-indigo-400 font-bold">✨ Release files now to upload!</span>
             </div>
-            <p class="text-xs text-gray-400 mt-0.5">Supports PNG, JPG, WEBP, SVG up to 15MB each. By default, Alt text is auto-set to the image title and can be customized.</p>
+            <p class="text-xs text-gray-400 mt-0.5">Drop individual or batch photos. Supports PNG, JPG, WEBP, SVG up to 15MB each. Alt text is auto-set to image title.</p>
         </div>
-        <input type="file" wire:model="uploads" multiple accept="image/*" class="hidden">
-    </label>
+        {{-- Hidden Input Connected with Livewire --}}
+        <input x-ref="mainFileInput" id="media-upload-input" type="file" wire:model="uploads" multiple accept="image/*" class="hidden">
+    </div>
 
     {{-- Filter, Search, and Multi-Select Toolbar --}}
     <div class="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white dark:bg-gray-800 p-4 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
@@ -312,7 +372,7 @@ new class extends Component {
                     </button>
                 </div>
 
-                {{-- Image Element with Bulletproof Fallback --}}
+                {{-- Image Element with Fallback --}}
                 <img src="{{ $mediaUrl }}"
                      alt="{{ $altDisplay }}"
                      onerror="if (this.src !== '{{ $fallbackUrl }}') { this.src = '{{ $fallbackUrl }}'; }"
@@ -339,7 +399,7 @@ new class extends Component {
                     📷
                 </div>
                 <h3 class="font-bold text-sm text-gray-800 dark:text-gray-200">No media found</h3>
-                <p class="text-xs text-gray-400 mt-1">Upload photos using the button above to start your media collection.</p>
+                <p class="text-xs text-gray-400 mt-1">Drag and drop images anywhere or click browse to start your media library.</p>
             </div>
         @endforelse
     </div>
