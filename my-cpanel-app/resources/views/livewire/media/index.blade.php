@@ -377,7 +377,7 @@ new class extends Component {
                 {{-- Image Element with Auto-Fallback --}}
                 <img src="{{ $mediaUrl }}"
                      alt="{{ $altDisplay }}"
-                     onerror="if (this.src !== '{{ $fallbackUrl }}') { this.src = '{{ $fallbackUrl }}'; }"
+                     onerror="this.onerror=null; this.src='{{ $fallbackUrl }}';"
                      class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                      loading="lazy">
 
@@ -435,7 +435,7 @@ new class extends Component {
                 <div class="aspect-square bg-gray-100 dark:bg-gray-900 flex items-center justify-center p-4">
                     <img :src="activeItem?.url"
                          :alt="editingAlt || activeItem?.original_name || activeItem?.filename"
-                         :onerror="`if (this.src !== '${activeItem?.fallbackUrl}') { this.src = '${activeItem?.fallbackUrl}'; }`"
+                         :onerror="`this.onerror=null; this.src='${activeItem?.fallbackUrl}';`"
                          class="max-h-full max-w-full object-contain rounded-lg">
                 </div>
 
