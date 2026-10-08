@@ -608,44 +608,58 @@ Route::get('/fix-storage-link', function (\Illuminate\Http\Request $request) {
 |--------------------------------------------------------------------------
 */
 Route::get('/storage/{path}', function ($path) {
-    // 1. Direct path in storage/app/public/
-    $fullPath = storage_path('app/public/' . $path);
-    if (file_exists($fullPath) && !is_dir($fullPath)) {
-        return response()->file($fullPath);
-    }
+    $cleanPath = str_replace('\\', '/', urldecode(ltrim($path, '/')));
+    $basename = basename($cleanPath);
 
-    // 2. Direct path in public_html/storage/
-    $publicHtmlStorage = is_dir(base_path('../public_html/storage')) 
-        ? base_path('../public_html/storage/' . $path)
-        : public_path('storage/' . $path);
-    if (file_exists($publicHtmlStorage) && !is_dir($publicHtmlStorage)) {
-        return response()->file($publicHtmlStorage);
-    }
+    $candidates = [
+        storage_path('app/public/' . $cleanPath),
+        public_path('storage/' . $cleanPath),
+        public_path($cleanPath),
+        public_path('storage/media/' . $basename),
+        storage_path('app/public/media/' . $basename),
+        public_path('images/' . $basename),
+        base_path('../public_html/storage/' . $cleanPath),
+        base_path('../public_html/storage/media/' . $basename),
+        base_path('../public_html/images/' . $basename),
+        base_path('../public_html/' . $cleanPath),
+    ];
 
-    // 3. Fallback: check public/images/ or public_html/images/ with same filename
-    $basename = basename($path);
-    $publicImage = public_path('images/' . $basename);
-    if (file_exists($publicImage) && !is_dir($publicImage)) {
-        return response()->file($publicImage);
-    }
-    $publicHtmlImage = base_path('../public_html/images/' . $basename);
-    if (file_exists($publicHtmlImage) && !is_dir($publicHtmlImage)) {
-        return response()->file($publicHtmlImage);
+    foreach ($candidates as $cand) {
+        if (!empty($cand) && file_exists($cand) && !is_dir($cand)) {
+            $ext = strtolower(pathinfo($cand, PATHINFO_EXTENSION));
+            $mimes = [
+                'jpg' => 'image/jpeg',
+                'jpeg' => 'image/jpeg',
+                'png' => 'image/png',
+                'webp' => 'image/webp',
+                'svg' => 'image/svg+xml',
+                'gif' => 'image/gif',
+                'ico' => 'image/x-icon',
+            ];
+            $mime = $mimes[$ext] ?? (function_exists('mime_content_type') ? mime_content_type($cand) : 'application/octet-stream');
+            return response()->file($cand, [
+                'Content-Type' => $mime,
+                'Cache-Control' => 'public, max-age=31536000',
+                'Access-Control-Allow-Origin' => '*',
+            ]);
+        }
     }
 
     // 4. Check Spatie Media record by ID in database
-    if (preg_match('/^(\d+)\/(.+)$/', $path, $matches)) {
+    if (preg_match('/^(\d+)\/(.+)$/', $cleanPath, $matches)) {
         $mediaId = (int) $matches[1];
         try {
             $media = \Illuminate\Support\Facades\DB::table('media')->where('id', $mediaId)->first();
             if ($media) {
-                $candidates = [
+                $spatieCandidates = [
                     storage_path('app/public/' . $mediaId . '/' . $media->file_name),
                     storage_path('app/' . $mediaId . '/' . $media->file_name),
+                    public_path('storage/' . $mediaId . '/' . $media->file_name),
                     public_path('images/' . $media->file_name),
+                    base_path('../public_html/storage/' . $mediaId . '/' . $media->file_name),
                     base_path('../public_html/images/' . $media->file_name),
                 ];
-                foreach ($candidates as $cand) {
+                foreach ($spatieCandidates as $cand) {
                     if (file_exists($cand) && !is_dir($cand)) {
                         return response()->file($cand);
                     }
@@ -659,13 +673,15 @@ Route::get('/storage/{path}', function ($path) {
         $siteMedia = \App\Models\SiteMedia::where('filename', $basename)->orWhere('url', 'like', '%' . $basename)->first();
         if ($siteMedia) {
             $relUrl = ltrim(str_replace('/storage/', '', $siteMedia->url), '/');
-            $candidates = [
-                public_path('images/' . $siteMedia->filename),
-                base_path('../public_html/images/' . $siteMedia->filename),
+            $smCandidates = [
                 storage_path('app/public/' . $relUrl),
                 storage_path('app/public/media/' . $siteMedia->filename),
+                public_path('storage/media/' . $siteMedia->filename),
+                public_path('images/' . $siteMedia->filename),
+                base_path('../public_html/storage/media/' . $siteMedia->filename),
+                base_path('../public_html/images/' . $siteMedia->filename),
             ];
-            foreach ($candidates as $cand) {
+            foreach ($smCandidates as $cand) {
                 if (file_exists($cand) && !is_dir($cand)) {
                     return response()->file($cand);
                 }

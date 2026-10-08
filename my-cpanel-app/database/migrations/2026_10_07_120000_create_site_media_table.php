@@ -13,6 +13,7 @@ return new class extends Migration
                 $table->id();
                 $table->string('filename');
                 $table->string('original_name')->nullable();
+                $table->string('alt')->nullable();
                 $table->string('url');
                 $table->string('disk')->default('public');
                 $table->string('mime_type')->nullable();

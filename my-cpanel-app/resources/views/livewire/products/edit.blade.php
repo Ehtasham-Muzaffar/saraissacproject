@@ -75,25 +75,10 @@ new class extends Component {
         ]);
 
         foreach ($this->modalUploads as $file) {
-            $originalName = $file->getClientOriginalName();
-            $extension = $file->getClientOriginalExtension();
-            $safeName = Str::slug(pathinfo($originalName, PATHINFO_FILENAME)) . '-' . time() . '.' . $extension;
+            $media = SiteMedia::storeUploadedFile($file, 'uploads');
 
-            $path = $file->storeAs('media', $safeName, 'public');
-            $url = '/storage/' . $path;
-
-            SiteMedia::create([
-                'filename' => $safeName,
-                'original_name' => $originalName,
-                'url' => $url,
-                'disk' => 'public',
-                'mime_type' => $file->getMimeType(),
-                'size' => $file->getSize(),
-                'folder' => 'uploads',
-            ]);
-
-            if (!in_array($url, $this->selectedMediaUrls)) {
-                $this->selectedMediaUrls[] = $url;
+            if (!in_array($media->url, $this->selectedMediaUrls)) {
+                $this->selectedMediaUrls[] = $media->url;
             }
         }
 

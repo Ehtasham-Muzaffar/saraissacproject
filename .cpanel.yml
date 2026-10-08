@@ -1,6 +1,9 @@
 ---
 deployment:
   tasks:
+    - /bin/mkdir -p /home/designby/saraissac_core/storage/app/public/media
+    - /bin/mkdir -p /home/designby/public_html/storage/media
+    - /bin/mkdir -p /home/designby/public_html/images
     - /bin/cp -rf my-cpanel-app/app /home/designby/saraissac_core/
     - /bin/cp -rf my-cpanel-app/bootstrap /home/designby/saraissac_core/
     - /bin/cp -rf my-cpanel-app/config /home/designby/saraissac_core/
@@ -11,6 +14,9 @@ deployment:
     - /bin/cp -f my-cpanel-app/public/.htaccess /home/designby/public_html/.htaccess
     - /bin/cp -rf my-cpanel-app/public/build /home/designby/saraissac_core/public/
     - /bin/cp -rf my-cpanel-app/public/images /home/designby/saraissac_core/public/
+    - /bin/cp -rf my-cpanel-app/storage/app/public/* /home/designby/saraissac_core/storage/app/public/ 2>/dev/null || true
+    - /bin/cp -rf my-cpanel-app/storage/app/public/* /home/designby/public_html/storage/ 2>/dev/null || true
     - /bin/rm -f /home/designby/saraissac_core/bootstrap/cache/routes*.php
     - /bin/rm -f /home/designby/saraissac_core/bootstrap/cache/config*.php
     - /bin/rm -f /home/designby/saraissac_core/bootstrap/cache/compiled.php
+    - php /home/designby/saraissac_core/artisan migrate --force 2>/dev/null || true
