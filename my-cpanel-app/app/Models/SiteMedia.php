@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class SiteMedia extends Model
@@ -50,7 +51,7 @@ class SiteMedia extends Model
 
     public function getFormattedSizeAttribute(): string
     {
-        $bytes = $this->size;
+        $bytes = (int) $this->size;
         if ($bytes >= 1048576) {
             return number_format($bytes / 1048576, 2) . ' MB';
         } elseif ($bytes >= 1024) {
@@ -62,7 +63,7 @@ class SiteMedia extends Model
     }
 
     /**
-     * Store an uploaded file across all target storage locations (local & cPanel live)
+     * Fast & resilient file storage across all targets (local storage, public mirror, cPanel)
      */
     public static function storeUploadedFile($file, string $folder = 'uploads', ?string $customAlt = null): self
     {
@@ -84,11 +85,11 @@ class SiteMedia extends Model
         $url = '/storage/' . $relPath;
 
         $targetStorageDir = storage_path('app/public/media');
-        if (!File::isDirectory($targetStorageDir)) {
-            File::makeDirectory($targetStorageDir, 0755, true, true);
+        if (!is_dir($targetStorageDir)) {
+            @mkdir($targetStorageDir, 0755, true);
         }
 
-        // Store via Laravel Storage disk
+        // Store file
         if (method_exists($file, 'storeAs')) {
             $file->storeAs('media', $safeName, 'public');
         } else {
@@ -100,33 +101,33 @@ class SiteMedia extends Model
             @copy($file->getRealPath(), $realPath);
         }
 
-        // 2. Direct copy to public_path('storage/media') & public_path('images') for bulletproof direct web serving
+        // 2. Direct copy for instant web serving without symlink overhead
         $publicStorageMediaDir = public_path('storage/media');
-        if (!File::isDirectory($publicStorageMediaDir)) {
-            @File::makeDirectory($publicStorageMediaDir, 0755, true, true);
+        if (!is_dir($publicStorageMediaDir)) {
+            @mkdir($publicStorageMediaDir, 0755, true);
         }
         if (file_exists($realPath)) {
             @copy($realPath, $publicStorageMediaDir . '/' . $safeName);
         }
 
         $publicImagesDir = public_path('images');
-        if (!File::isDirectory($publicImagesDir)) {
-            @File::makeDirectory($publicImagesDir, 0755, true, true);
+        if (!is_dir($publicImagesDir)) {
+            @mkdir($publicImagesDir, 0755, true);
         }
         if (file_exists($realPath)) {
             @copy($realPath, $publicImagesDir . '/' . $safeName);
         }
 
-        // 3. cPanel live server compatibility: also mirror to public_html/
+        // 3. cPanel live server compatibility: mirror to public_html/
         $cpanelPublicHtml = base_path('../public_html');
-        if (File::isDirectory($cpanelPublicHtml)) {
+        if (is_dir($cpanelPublicHtml)) {
             $cpanelStorageMedia = $cpanelPublicHtml . '/storage/media';
             $cpanelImages = $cpanelPublicHtml . '/images';
-            if (!File::isDirectory($cpanelStorageMedia)) {
-                @File::makeDirectory($cpanelStorageMedia, 0755, true, true);
+            if (!is_dir($cpanelStorageMedia)) {
+                @mkdir($cpanelStorageMedia, 0755, true);
             }
-            if (!File::isDirectory($cpanelImages)) {
-                @File::makeDirectory($cpanelImages, 0755, true, true);
+            if (!is_dir($cpanelImages)) {
+                @mkdir($cpanelImages, 0755, true);
             }
             if (file_exists($realPath)) {
                 @copy($realPath, $cpanelStorageMedia . '/' . $safeName);
@@ -150,61 +151,88 @@ class SiteMedia extends Model
     }
 
     /**
+     * Batch delete multiple media items and their physical files in one fast query
+     */
+    public static function deleteBatch(array $ids): int
+    {
+        if (empty($ids)) {
+            return 0;
+        }
+
+        $items = self::whereIn('id', $ids)->get();
+        if ($items->isEmpty()) {
+            return 0;
+        }
+
+        $cpanelPublicHtml = base_path('../public_html');
+        $hasCpanel = is_dir($cpanelPublicHtml);
+
+        foreach ($items as $item) {
+            $filename = $item->filename;
+            $relUrl = ltrim(str_replace('/storage/', '', $item->url), '/');
+
+            // Storage disk cleanup
+            try {
+                Storage::disk('public')->delete([$relUrl, 'media/' . $filename]);
+            } catch (\Throwable $e) {}
+
+            // Direct file unlinks
+            $files = [
+                storage_path('app/public/' . $relUrl),
+                storage_path('app/public/media/' . $filename),
+                public_path('storage/' . $relUrl),
+                public_path('storage/media/' . $filename),
+                public_path('images/' . $filename),
+            ];
+
+            if ($hasCpanel) {
+                $files[] = $cpanelPublicHtml . '/storage/' . $relUrl;
+                $files[] = $cpanelPublicHtml . '/storage/media/' . $filename;
+                $files[] = $cpanelPublicHtml . '/images/' . $filename;
+            }
+
+            foreach ($files as $filePath) {
+                if (!empty($filePath) && file_exists($filePath) && !is_dir($filePath)) {
+                    @unlink($filePath);
+                }
+            }
+        }
+
+        return self::whereIn('id', $ids)->delete();
+    }
+
+    /**
      * Delete media record and associated physical files
      */
     public function deletePhysicalFile(): void
     {
-        $filename = $this->filename;
-        $relUrl = ltrim(str_replace('/storage/', '', $this->url), '/');
-
-        // Delete from storage disk
-        try {
-            Storage::disk('public')->delete($relUrl);
-            Storage::disk('public')->delete('media/' . $filename);
-        } catch (\Throwable $e) {}
-
-        // Delete from local filesystem paths
-        $pathsToDelete = [
-            storage_path('app/public/' . $relUrl),
-            storage_path('app/public/media/' . $filename),
-            public_path('storage/' . $relUrl),
-            public_path('storage/media/' . $filename),
-            public_path('images/' . $filename),
-            base_path('../public_html/storage/' . $relUrl),
-            base_path('../public_html/storage/media/' . $filename),
-            base_path('../public_html/images/' . $filename),
-        ];
-
-        foreach ($pathsToDelete as $path) {
-            if (!empty($path) && file_exists($path) && !is_dir($path)) {
-                @unlink($path);
-            }
-        }
-
-        $this->delete();
+        self::deleteBatch([$this->id]);
     }
 
     /**
-     * Auto-sync any images found in public/images/ and storage/app/public/media
+     * Auto-sync existing images only when needed (fast & cached)
      */
-    public static function syncExistingPublicImages(): void
+    public static function syncExistingPublicImages(bool $force = false): void
     {
         try {
             if (!Schema::hasTable('site_media')) {
                 Artisan::call('migrate', ['--force' => true]);
-            }
-        } catch (\Throwable $e) {
-            // Ignore
-        }
-
-        try {
-            if (!Schema::hasTable('site_media')) {
                 return;
             }
 
+            // High Performance: If already populated and not forcing, skip scanning disk
+            if (!$force && self::exists()) {
+                return;
+            }
+
+            $existingUrls = self::pluck('url')->flip()->all();
+            $existingFilenames = self::pluck('filename')->flip()->all();
+            $batch = [];
+            $now = now();
+
             // Sync from public/images
             $publicImagesDir = public_path('images');
-            if (File::isDirectory($publicImagesDir)) {
+            if (is_dir($publicImagesDir)) {
                 $files = File::files($publicImagesDir);
                 foreach ($files as $file) {
                     $filename = $file->getFilename();
@@ -215,31 +243,31 @@ class SiteMedia extends Model
                     }
 
                     $url = '/images/' . $filename;
-                    $title = ucwords(str_replace(['-', '_', '.' . $extension], [' ', ' ', ''], $filename));
-                    
-                    $existing = self::where('url', $url)->orWhere('filename', $filename)->first();
-                    if ($existing) {
-                        if (empty($existing->alt)) {
-                            $existing->update(['alt' => $existing->original_name ?: $title]);
-                        }
-                    } else {
-                        self::create([
-                            'filename' => $filename,
-                            'original_name' => $title,
-                            'alt' => $title,
-                            'url' => $url,
-                            'disk' => 'public',
-                            'mime_type' => 'image/' . ($extension === 'jpg' ? 'jpeg' : $extension),
-                            'size' => $file->getSize(),
-                            'folder' => 'site-assets',
-                        ]);
+                    if (isset($existingUrls[$url]) || isset($existingFilenames[$filename])) {
+                        continue;
                     }
+
+                    $title = ucwords(str_replace(['-', '_', '.' . $extension], [' ', ' ', ''], $filename));
+                    $batch[] = [
+                        'filename' => $filename,
+                        'original_name' => $title,
+                        'alt' => $title,
+                        'url' => $url,
+                        'disk' => 'public',
+                        'mime_type' => 'image/' . ($extension === 'jpg' ? 'jpeg' : $extension),
+                        'size' => $file->getSize(),
+                        'folder' => 'site-assets',
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ];
+                    $existingUrls[$url] = true;
+                    $existingFilenames[$filename] = true;
                 }
             }
 
             // Sync from storage/app/public/media
             $storageMediaDir = storage_path('app/public/media');
-            if (File::isDirectory($storageMediaDir)) {
+            if (is_dir($storageMediaDir)) {
                 $files = File::files($storageMediaDir);
                 foreach ($files as $file) {
                     $filename = $file->getFilename();
@@ -250,29 +278,33 @@ class SiteMedia extends Model
                     }
 
                     $url = '/storage/media/' . $filename;
-                    $title = ucwords(str_replace(['-', '_', '.' . $extension], [' ', ' ', ''], $filename));
-
-                    $existing = self::where('url', $url)->orWhere('filename', $filename)->first();
-                    if ($existing) {
-                        if (empty($existing->alt)) {
-                            $existing->update(['alt' => $existing->original_name ?: $title]);
-                        }
-                    } else {
-                        self::create([
-                            'filename' => $filename,
-                            'original_name' => $title,
-                            'alt' => $title,
-                            'url' => $url,
-                            'disk' => 'public',
-                            'mime_type' => 'image/' . ($extension === 'jpg' ? 'jpeg' : $extension),
-                            'size' => $file->getSize(),
-                            'folder' => 'uploads',
-                        ]);
+                    if (isset($existingUrls[$url]) || isset($existingFilenames[$filename])) {
+                        continue;
                     }
+
+                    $title = ucwords(str_replace(['-', '_', '.' . $extension], [' ', ' ', ''], $filename));
+                    $batch[] = [
+                        'filename' => $filename,
+                        'original_name' => $title,
+                        'alt' => $title,
+                        'url' => $url,
+                        'disk' => 'public',
+                        'mime_type' => 'image/' . ($extension === 'jpg' ? 'jpeg' : $extension),
+                        'size' => $file->getSize(),
+                        'folder' => 'uploads',
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ];
+                    $existingUrls[$url] = true;
+                    $existingFilenames[$filename] = true;
                 }
             }
+
+            if (!empty($batch)) {
+                self::insert($batch);
+            }
         } catch (\Throwable $e) {
-            // Gracefully catch any query exceptions
+            // Gracefully catch query exceptions
         }
     }
 }
