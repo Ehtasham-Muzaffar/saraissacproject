@@ -1,2 +1,10 @@
 User-agent: *
-Disallow:
+Disallow: /cgi-bin/
+Disallow: /cpanel-setup
+Disallow: /dashboard
+Disallow: /admin
+Disallow: /cart
+Disallow: /checkout
+Disallow: /my-orders
+
+Sitemap: https://designbymeenu.com/sitemap.xml
