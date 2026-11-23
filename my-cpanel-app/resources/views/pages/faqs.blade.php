@@ -2,26 +2,23 @@
 @section('title', 'Frequently Asked Questions — ' . \App\Models\Setting::get('site_title', 'Sara & Issac'))
 @section('content')
 
-<section class="relative py-20 overflow-hidden" aria-labelledby="hero-heading">
-    <div class="absolute inset-0" style="background: linear-gradient(135deg, var(--c-emerald-mid) 0%, var(--c-emerald) 50%, #022c22 100%);"></div>
-    <div class="absolute inset-0 opacity-20" style="background-image: url('data:image/svg+xml,%3Csvg width=\'60\' height=\'60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cg fill=\'none\' fill-rule=\'evenodd\'%3E%3Cg fill=\'%23D4AF37\' fill-opacity=\'1\'%3E%3Cpath d=\'M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z\'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E');"></div>
-    
-    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center scroll-reveal">
-        <span class="font-display text-xs tracking-[0.35em] uppercase font-semibold block mb-4"
-              style="color: var(--c-gold);">Support Center</span>
-        <h1 id="hero-heading" class="font-heading text-4xl sm:text-5xl md:text-6xl font-bold text-white mb-4">
-            FAQs
+<section class="bg-[#F3F1ED] border-b border-neutral-200/80 py-16 lg:py-24" aria-labelledby="hero-heading">
+    <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-12 text-center scroll-reveal">
+        <span class="micro-label text-[#9A7B4F] block mb-4">Client Care</span>
+        <h1 id="hero-heading" class="font-heading text-4xl sm:text-5xl lg:text-6xl font-normal tracking-tight text-[#141414] mb-5">
+            Frequently Asked Questions
         </h1>
-        <p class="text-white/80 text-sm max-w-2xl mx-auto leading-relaxed font-body">
-            Find answers to your most common questions about ordering, shipping, and returns.
+        <div class="champagne-rule mx-auto mb-6"></div>
+        <p class="text-[#6E6D6B] text-base max-w-2xl mx-auto leading-relaxed font-light">
+            Essential guidance on ordering, sizing, nationwide delivery, and exchanges.
         </p>
     </div>
 </section>
 
-<section class="py-16" style="background: var(--c-offwhite); min-height: 50vh;">
+<section class="py-16 lg:py-24 bg-[#FAF9F6]">
     <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        <div class="space-y-4 scroll-reveal" x-data="{ active: null }">
+
+        <div class="bg-white border border-neutral-200/80 divide-y divide-neutral-200/70 scroll-reveal" x-data="{ active: 0 }">
             @php
                 $storeName = \App\Models\Setting::get('site_title', 'Sara & Issac');
                 $flatFee = number_format(\App\Models\Setting::get('shipping_flat_fee', 250));
@@ -44,22 +41,24 @@
             @endphp
 
             @foreach($faqs as $index => $faq)
-            <div class="bg-white rounded-[1.25rem] shadow-card border border-gray-100 overflow-hidden transition-all duration-300 group hover:border-emerald-200">
-                <button @click="active === {{ $index }} ? active = null : active = {{ $index }}" 
-                        class="w-full text-left px-8 py-6 flex items-center justify-between focus:outline-none bg-white hover:bg-gray-50/50 transition-colors">
-                    <span class="font-heading text-lg font-bold text-gray-900 pr-4 group-hover:text-emerald-700 transition-colors">{{ $faq['q'] }}</span>
-                    <span class="flex-shrink-0 transition-transform duration-300 w-8 h-8 rounded-full flex items-center justify-center bg-gray-50 group-hover:bg-emerald-50"
-                          style="color: var(--c-gold);"
-                          :class="{'rotate-180': active === {{ $index }}}">
-                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7" />
-                        </svg>
-                    </span>
-                </button>
-                <div x-show="active === {{ $index }}" x-collapse x-cloak class="px-8 pb-6 bg-white">
-                    <p class="font-body text-gray-600 leading-relaxed text-sm">{{ $faq['a'] }}</p>
+                <div>
+                    <button type="button"
+                            @click="active === {{ $index }} ? active = null : active = {{ $index }}"
+                            class="w-full text-left px-7 sm:px-10 py-6 flex items-center justify-between gap-4 focus:outline-none group">
+                        <span class="font-heading text-xl sm:text-2xl font-normal text-[#141414] group-hover:text-[#9A7B4F] transition-colors">
+                            {{ $faq['q'] }}
+                        </span>
+                        <span class="flex-shrink-0 text-[#6E6D6B] transition-transform duration-300"
+                              :class="{'rotate-45 text-[#141414]': active === {{ $index }}}">
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.25">
+                                <path stroke-linecap="round" d="M12 5v14m7-7H5"/>
+                            </svg>
+                        </span>
+                    </button>
+                    <div x-show="active === {{ $index }}" x-collapse x-cloak class="px-7 sm:px-10 pb-7">
+                        <p class="text-[#6E6D6B] font-light leading-relaxed text-sm">{{ $faq['a'] }}</p>
+                    </div>
                 </div>
-            </div>
             @endforeach
         </div>
     </div>

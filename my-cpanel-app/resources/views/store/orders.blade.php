@@ -1,13 +1,22 @@
 <x-store-layout>
-    <x-slot name="title">Coming Soon — Sara & Issac</x-slot>
-    <div class="min-h-screen flex items-center justify-center py-20">
-        <div class="text-center px-4">
-            <div class="w-16 h-16 rounded-2xl mx-auto mb-6 flex items-center justify-center" style="background: rgba(6,78,59,0.1);">
-                <svg class="w-8 h-8" style="color:#000000" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    <x-slot name="title">My Orders — {{ \App\Models\Setting::get('site_title', 'Sara & Issac') }}</x-slot>
+    <div class="min-h-[65vh] flex items-center justify-center py-20 bg-[#FAF9F6]">
+        <div class="text-center px-6 max-w-md bg-white border border-neutral-200/80 p-12">
+            <span class="micro-label text-[#9A7B4F] block mb-3">Client Portal</span>
+            <h1 class="font-heading text-3xl sm:text-4xl font-normal text-[#141414] mb-3">Order Tracking</h1>
+            <p class="text-[#6E6D6B] text-sm font-light leading-relaxed mb-8">
+                Our self-service order archive is currently being refined. For live order status, connect directly with our WhatsApp concierge.
+            </p>
+            <div class="flex flex-col gap-3">
+                <a href="{{ \App\Models\Setting::getWhatsAppLink('Hello! I would like to check the status of my order.') }}"
+                   target="_blank" rel="noopener"
+                   class="btn-obsidian w-full py-3.5 text-[11px]">
+                    Track via Concierge
+                </a>
+                <a href="{{ route('store.home') }}" class="btn-outline-obsidian w-full py-3.5 text-[11px]">
+                    Return Home
+                </a>
             </div>
-            <h1 class="font-heading text-3xl font-bold text-gray-900 mb-3">Page Coming Soon</h1>
-            <p class="text-gray-500 text-sm mb-6">This section is being crafted with care. Check back shortly!</p>
-            <a href="{{ route('store.home') }}" class="btn-gold inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold text-gray-900">← Back to Home</a>
         </div>
     </div>
 </x-store-layout>

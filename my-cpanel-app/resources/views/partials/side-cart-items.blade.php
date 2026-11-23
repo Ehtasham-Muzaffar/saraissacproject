@@ -1,99 +1,151 @@
-    {{-- Body (Cart Items) --}}
-    <div class="flex-1 overflow-y-auto p-6 space-y-6">
-        @php
-            $realCart = session('cart', []);
-            $subtotal = 0;
-        @endphp
+@php
+    $realCart = session('cart', []);
+    $subtotal = 0;
+    foreach ($realCart as $cItem) {
+        $subtotal += $cItem['price'] * $cItem['quantity'];
+    }
+    $freeShipEnabled = \App\Models\Setting::get('free_shipping_enabled', '1') == '1';
+    $freeShipThreshold = (float)\App\Models\Setting::get('free_shipping_threshold', 5000);
+    $isFreeShip = $freeShipEnabled && ($subtotal >= $freeShipThreshold);
+    $shipCost = $isFreeShip ? 0 : (float)\App\Models\Setting::get('shipping_cost', 250);
+    $freeShipProgress = $freeShipThreshold > 0 ? min(100, round(($subtotal / $freeShipThreshold) * 100)) : 100;
+@endphp
 
-        @forelse($realCart as $id => $item)
-            @php $subtotal += $item['price'] * $item['quantity']; @endphp
-            <div class="flex gap-4 group">
-                {{-- Product Image --}}
-                <div class="w-20 h-24 flex-shrink-0 rounded-xl overflow-hidden bg-gray-50 border border-gray-100 relative">
-                    <img src="{{ $item['image'] }}" alt="{{ $item['name'] }}" class="w-full h-full object-cover" onerror="this.onerror=null;this.src='/images/product-gold-necklace.png'">
-                </div>
+@if($freeShipEnabled && count($realCart) > 0)
+    <div class="px-7 py-3.5 bg-[#F3F1ED] border-b border-neutral-200/70">
+        @if($isFreeShip)
+            <p class="text-[11px] uppercase tracking-[0.16em] text-[#141414] mb-2">
+                Complimentary Delivery Unlocked
+            </p>
+        @else
+            <p class="text-[11px] text-[#6E6D6B] mb-2">
+                Add <span class="text-[#141414] font-medium">Rs. {{ number_format($freeShipThreshold - $subtotal) }}</span> more for complimentary delivery
+            </p>
+        @endif
+        <div class="w-full h-[2px] bg-neutral-300/70 overflow-hidden">
+            <div class="h-full bg-[#B89B5E] transition-all duration-500" style="width: {{ $freeShipProgress }}%;"></div>
+        </div>
+    </div>
+@endif
 
-                {{-- Product Details --}}
-                <div class="flex-1 flex flex-col justify-between">
-                    <div>
-                        <div class="flex justify-between items-start gap-2">
-                            <h3 class="font-semibold text-sm text-gray-900 leading-tight line-clamp-2">{{ $item['name'] }}</h3>
-                            <form @submit.prevent="updateCart($event.target)" action="{{ route('store.cart.remove') }}" method="POST" class="flex-shrink-0">
-                                @csrf
-                                <input type="hidden" name="id" value="{{ $id }}">
-                                <button type="submit" class="text-gray-400 hover:text-red-500 transition-colors" title="Remove">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                                </button>
-                            </form>
-                        </div>
-                        <p class="text-xs text-gray-500 mt-1">
-                            @if($item['size']) Size: {{ $item['size'] }} @endif
-                            @if($item['size'] && $item['color']) | @endif
-                            @if($item['color']) Color: {{ $item['color'] }} @endif
-                        </p>
-                    </div>
+{{-- Body (Cart Items) --}}
+<div class="flex-1 overflow-y-auto px-7 py-6 divide-y divide-neutral-200/70">
+    @forelse($realCart as $id => $item)
+        <div class="flex gap-4 py-5 first:pt-0 last:pb-0 group">
+            {{-- Product Image --}}
+            <div class="w-20 aspect-[3/4] flex-shrink-0 overflow-hidden bg-[#F3F1ED] border border-neutral-200/60">
+                <img src="{{ $item['image'] }}"
+                     alt="{{ $item['name'] }}"
+                     class="w-full h-full object-cover"
+                     onerror="this.onerror=null;this.src='/images/product-gold-necklace.png'">
+            </div>
 
-                    <div class="flex justify-between items-end mt-3">
-                        {{-- Quantity Controls --}}
-                        <form @submit.prevent="updateCart($event.target)" action="{{ route('store.cart.update') }}" method="POST" class="flex items-center gap-2 border border-gray-200 rounded-lg px-1 py-0.5">
+            {{-- Product Details --}}
+            <div class="flex-1 flex flex-col justify-between min-w-0">
+                <div>
+                    <div class="flex justify-between items-start gap-3">
+                        <h3 class="font-medium text-sm text-[#141414] leading-snug line-clamp-2">{{ $item['name'] }}</h3>
+                        <form @submit.prevent="updateCart($event.target)" action="{{ route('store.cart.remove') }}" method="POST" class="flex-shrink-0">
                             @csrf
                             <input type="hidden" name="id" value="{{ $id }}">
-                            <button type="button" onclick="this.nextElementSibling.stepDown(); this.form.dispatchEvent(new Event('submit', {cancelable: true, bubbles: true}))" class="w-5 h-5 flex items-center justify-center text-gray-400 hover:text-emerald-700 hover:bg-gray-50 transition-colors rounded">
-                                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4"/></svg>
-                            </button>
-                            <input type="number" name="quantity" value="{{ $item['quantity'] }}" min="1" max="10" onchange="this.form.dispatchEvent(new Event('submit', {cancelable: true, bubbles: true}))" class="text-xs font-bold text-gray-800 w-6 text-center bg-transparent border-none p-0 focus:ring-0 appearance-none pointer-events-none">
-                            <button type="button" onclick="this.previousElementSibling.stepUp(); this.form.dispatchEvent(new Event('submit', {cancelable: true, bubbles: true}))" class="w-5 h-5 flex items-center justify-center text-gray-400 hover:text-emerald-700 hover:bg-gray-50 transition-colors rounded">
-                                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                            <button type="submit"
+                                    class="text-[#6E6D6B] hover:text-[#141414] transition-colors p-0.5"
+                                    title="Remove item"
+                                    aria-label="Remove item">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.25" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                                </svg>
                             </button>
                         </form>
-                        <p class="font-bold text-sm" style="color: var(--c-emerald);">Rs. {{ number_format($item['price'] * $item['quantity']) }}</p>
                     </div>
+                    @if($item['size'] || $item['color'])
+                        <p class="text-[11px] uppercase tracking-[0.14em] text-[#6E6D6B] mt-1.5">
+                            @if($item['size']) Size {{ $item['size'] }} @endif
+                            @if($item['size'] && $item['color']) · @endif
+                            @if($item['color']) {{ $item['color'] }} @endif
+                        </p>
+                    @endif
+                </div>
+
+                <div class="flex justify-between items-center mt-4">
+                    {{-- Quantity Stepper --}}
+                    <form @submit.prevent="updateCart($event.target)" action="{{ route('store.cart.update') }}" method="POST" class="inline-flex items-center border border-neutral-300/80 bg-white">
+                        @csrf
+                        <input type="hidden" name="id" value="{{ $id }}">
+                        <button type="button"
+                                onclick="this.nextElementSibling.stepDown(); this.form.dispatchEvent(new Event('submit', {cancelable: true, bubbles: true}))"
+                                class="w-7 h-7 flex items-center justify-center text-[#6E6D6B] hover:text-[#141414] transition-colors"
+                                aria-label="Decrease quantity">
+                            <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" d="M5 12h14"/></svg>
+                        </button>
+                        <input type="number"
+                               name="quantity"
+                               value="{{ $item['quantity'] }}"
+                               min="1"
+                               max="10"
+                               onchange="this.form.dispatchEvent(new Event('submit', {cancelable: true, bubbles: true}))"
+                               class="text-xs font-medium text-[#141414] w-7 text-center bg-transparent border-none p-0 focus:ring-0 appearance-none pointer-events-none">
+                        <button type="button"
+                                onclick="this.previousElementSibling.stepUp(); this.form.dispatchEvent(new Event('submit', {cancelable: true, bubbles: true}))"
+                                class="w-7 h-7 flex items-center justify-center text-[#6E6D6B] hover:text-[#141414] transition-colors"
+                                aria-label="Increase quantity">
+                            <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14m7-7H5"/></svg>
+                        </button>
+                    </form>
+
+                    <p class="text-sm font-medium text-[#141414]">
+                        Rs. {{ number_format($item['price'] * $item['quantity']) }}
+                    </p>
                 </div>
             </div>
-        @empty
-            <div class="flex flex-col items-center justify-center h-full text-center text-gray-400 space-y-3 pt-10">
-                <svg class="w-12 h-12 opacity-50" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
-                <p>Your cart is empty.</p>
-                <button @click="sideCartOpen = false" class="text-sm font-semibold text-emerald-700 underline underline-offset-2">Continue Shopping</button>
-            </div>
-        @endforelse
-    </div>
+        </div>
+    @empty
+        <div class="flex flex-col items-center justify-center h-full text-center py-16">
+            <svg class="w-10 h-10 text-[#6E6D6B]/40 mb-5" fill="none" stroke="currentColor" stroke-width="1.25" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6.5 7.5h11l1 12.5H5.5l1-12.5z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 7.5V6a3 3 0 016 0v1.5"/>
+            </svg>
+            <p class="font-heading text-2xl font-medium text-[#141414] mb-2">Your Bag is Empty</p>
+            <p class="text-xs text-[#6E6D6B] mb-7 max-w-[220px] leading-relaxed">
+                Explore our 2026 couture ensembles and handcrafted fine jewelry.
+            </p>
+            <button @click="sideCartOpen = false" class="btn-outline-obsidian px-7 py-3 text-[11px]">
+                Continue Exploring
+            </button>
+        </div>
+    @endforelse
+</div>
 
-    {{-- Footer (Summary & Checkout) --}}
-    @if(count($realCart) > 0)
-    <div class="p-6 border-t border-gray-100" style="background: var(--c-offwhite);">
-        <div class="flex justify-between text-sm mb-3">
-            <span class="text-gray-500">Subtotal</span>
-            <span class="font-bold text-gray-900">Rs. {{ number_format($subtotal) }}</span>
-        </div>
-        @php
-            $isFreeShip = \App\Models\Setting::get('free_shipping_enabled', '1') == '1' && ($subtotal >= (float)\App\Models\Setting::get('free_shipping_threshold', 5000));
-            $shipCost = $isFreeShip ? 0 : (float)\App\Models\Setting::get('shipping_cost', 250);
-        @endphp
-        <div class="flex justify-between text-sm mb-5">
-            <span class="text-gray-500">Shipping</span>
-            @if($isFreeShip)
-                <span class="font-semibold text-emerald-600">Free</span>
-            @else
-                <span class="font-semibold text-gray-900">Rs. {{ number_format($shipCost) }}</span>
-            @endif
-        </div>
-        
-        <div class="border-t border-gray-200 pt-4 mb-6">
-            <div class="flex justify-between items-end">
-                <span class="font-bold text-gray-900">Total</span>
-                <span class="font-heading font-bold text-2xl" style="color: var(--c-emerald);">Rs. {{ number_format($subtotal + $shipCost) }}</span>
+{{-- Footer (Summary & Checkout) --}}
+@if(count($realCart) > 0)
+    <div class="px-7 py-6 border-t border-neutral-200/80 bg-white">
+        <div class="space-y-2.5 text-sm mb-5">
+            <div class="flex justify-between">
+                <span class="text-[#6E6D6B]">Subtotal</span>
+                <span class="font-medium text-[#141414]">Rs. {{ number_format($subtotal) }}</span>
             </div>
-            <p class="text-[11px] text-gray-400 mt-1 text-right">Taxes included</p>
+            <div class="flex justify-between">
+                <span class="text-[#6E6D6B]">Shipping</span>
+                @if($isFreeShip)
+                    <span class="text-xs uppercase tracking-[0.16em] font-medium text-[#9A7B4F]">Complimentary</span>
+                @else
+                    <span class="font-medium text-[#141414]">Rs. {{ number_format($shipCost) }}</span>
+                @endif
+            </div>
         </div>
 
-        <div class="space-y-3">
-            <a href="{{ route('store.checkout') }}" class="btn-gold w-full block py-4 rounded-xl text-center text-sm font-bold uppercase tracking-wider shadow-lg transition-all hover:scale-[1.02]">
+        <div class="border-t border-neutral-200/70 pt-4 mb-6 flex justify-between items-baseline">
+            <span class="text-xs uppercase tracking-[0.2em] text-[#6E6D6B]">Estimated Total</span>
+            <span class="font-heading text-2xl font-medium text-[#141414]">Rs. {{ number_format($subtotal + $shipCost) }}</span>
+        </div>
+
+        <div class="space-y-2.5">
+            <a href="{{ route('store.checkout') }}" class="btn-obsidian w-full py-4 text-[11px]">
                 Proceed to Checkout
             </a>
-            <a href="{{ route('store.cart') }}" class="w-full block py-3.5 rounded-xl text-center text-sm font-bold uppercase tracking-wider text-emerald-800 border-2 transition-all hover:bg-emerald-50" style="border-color: var(--c-emerald-lt);">
-                View Full Cart
+            <a href="{{ route('store.cart') }}" class="btn-outline-obsidian w-full py-3.5 text-[11px]">
+                View Full Bag
             </a>
         </div>
     </div>
-    @endif
+@endif

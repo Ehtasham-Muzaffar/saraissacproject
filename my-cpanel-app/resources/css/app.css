@@ -1,3 +1,218 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+    :root {
+        /* 2026 Luxury Editorial Design System Tokens */
+        --canvas: #FAF9F6;
+        --canvas-alt: #FCFCFA;
+        --surface: #FFFFFF;
+        --surface-warm: #F3F1ED;
+        --ink: #141414;
+        --ink-deep: #111111;
+        --ink-muted: #6E6D6B;
+        --accent: #B89B5E;
+        --accent-deep: #9A7B4F;
+        --accent-pale: #F4EFE4;
+        --hairline: rgba(20, 20, 20, 0.08);
+        --hairline-strong: rgba(20, 20, 20, 0.16);
+        --ease-luxury: cubic-bezier(0.22, 1, 0.36, 1);
+
+        /* Legacy token aliases mapped to the new palette for safety */
+        --c-emerald: #141414;
+        --c-emerald-mid: #262523;
+        --c-emerald-lt: #F3F1ED;
+        --c-gold: #B89B5E;
+        --c-gold-lt: #F4EFE4;
+        --c-gold-dk: #9A7B4F;
+        --c-white: #FFFFFF;
+        --c-offwhite: #FAF9F6;
+        --c-gray: #6E6D6B;
+        --c-dark: #141414;
+        --c-border: rgba(20, 20, 20, 0.08);
+    }
+
+    html {
+        scroll-behavior: smooth;
+    }
+
+    body.storefront-body {
+        background-color: var(--canvas);
+        color: var(--ink);
+        font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    ::selection {
+        background-color: rgba(184, 155, 94, 0.25);
+        color: #141414;
+    }
+}
+
+@layer components {
+    /* Typography Helpers */
+    .font-editorial {
+        font-family: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+    }
+
+    .micro-label {
+        @apply text-[11px] font-medium uppercase tracking-[0.22em];
+    }
+
+    /* Animated Hairline Underline Navigation */
+    .editorial-nav-link {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        padding-bottom: 4px;
+        font-size: 0.75rem;
+        font-weight: 500;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #141414;
+        transition: color 0.3s var(--ease-luxury);
+    }
+
+    .editorial-nav-link::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        height: 1px;
+        background-color: var(--accent);
+        transform: scaleX(0);
+        transform-origin: right center;
+        transition: transform 0.38s var(--ease-luxury);
+    }
+
+    .editorial-nav-link:hover,
+    .editorial-nav-link.active {
+        color: var(--accent-deep);
+    }
+
+    .editorial-nav-link:hover::after,
+    .editorial-nav-link.active::after {
+        transform: scaleX(1);
+        transform-origin: left center;
+    }
+
+    /* Architectural CTA Buttons */
+    .btn-obsidian {
+        @apply inline-flex items-center justify-center gap-2.5 bg-[#141414] text-[#FAF9F6] text-xs font-medium uppercase tracking-[0.2em] px-8 py-4 transition-all duration-300;
+        border: 1px solid #141414;
+    }
+    .btn-obsidian:hover {
+        @apply bg-[#9A7B4F] border-[#9A7B4F] text-white;
+    }
+
+    .btn-champagne {
+        @apply inline-flex items-center justify-center gap-2.5 bg-[#B89B5E] text-[#141414] text-xs font-medium uppercase tracking-[0.2em] px-8 py-4 transition-all duration-300;
+        border: 1px solid #B89B5E;
+    }
+    .btn-champagne:hover {
+        @apply bg-[#FAF9F6] border-[#FAF9F6] text-[#141414];
+    }
+
+    .btn-outline-obsidian {
+        @apply inline-flex items-center justify-center gap-2.5 bg-transparent text-[#141414] text-xs font-medium uppercase tracking-[0.2em] px-8 py-4 transition-all duration-300;
+        border: 1px solid rgba(20, 20, 20, 0.28);
+    }
+    .btn-outline-obsidian:hover {
+        @apply bg-[#141414] text-[#FAF9F6] border-[#141414];
+    }
+
+    .btn-outline-light {
+        @apply inline-flex items-center justify-center gap-2.5 bg-white/5 backdrop-blur-sm text-[#FAF9F6] text-xs font-medium uppercase tracking-[0.2em] px-8 py-4 transition-all duration-300;
+        border: 1px solid rgba(250, 249, 246, 0.45);
+    }
+    .btn-outline-light:hover {
+        @apply bg-[#FAF9F6] text-[#141414] border-[#FAF9F6];
+    }
+
+    /* Footer Links */
+    .editorial-footer-link {
+        position: relative;
+        display: inline-block;
+        font-size: 0.8125rem;
+        font-weight: 400;
+        color: rgba(250, 249, 246, 0.62);
+        transition: color 0.3s ease, transform 0.3s ease;
+    }
+    .editorial-footer-link:hover {
+        color: #D4BE8D;
+        transform: translateX(3px);
+    }
+
+    /* Editorial Input Fields */
+    .editorial-input {
+        @apply w-full bg-white border border-neutral-200/80 text-[#141414] text-sm px-4 py-3.5 placeholder-[#6E6D6B]/60 transition-colors duration-200 focus:outline-none focus:border-[#141414] focus:ring-0;
+    }
+
+    /* Hairline Accent Rule */
+    .champagne-rule {
+        width: 48px;
+        height: 1px;
+        background-color: var(--accent);
+    }
+}
+
+/* Smooth Ticker Track */
+.ticker-wrapper {
+    display: flex;
+    width: max-content;
+    animation: editorialTicker 42s linear infinite;
+}
+.ticker-wrapper:hover {
+    animation-play-state: paused;
+}
+@keyframes editorialTicker {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+}
+
+/* Subtle Ken Burns Hero Motion */
+@keyframes slowEditorialZoom {
+    from { transform: scale(1); }
+    to { transform: scale(1.06); }
+}
+.hero-zoom {
+    animation: slowEditorialZoom 26s ease-in-out infinite alternate;
+}
+
+/* Scroll Reveal (Progressive, Never Stuck Invisible) */
+.scroll-reveal {
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1), transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.scroll-reveal.revealed {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .scroll-reveal {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+    .hero-zoom,
+    .ticker-wrapper {
+        animation: none;
+    }
+}
+
+/* Alpine Cloak & Utility Helpers */
+[x-cloak] { display: none !important; }
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Refined Minimal Scrollbar */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: #FAF9F6; }
+::-webkit-scrollbar-thumb { background: #CFCAC0; }
+::-webkit-scrollbar-thumb:hover { background: #B89B5E; }
