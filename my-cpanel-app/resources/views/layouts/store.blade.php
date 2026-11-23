@@ -31,7 +31,18 @@
     <meta property="og:title" content="@yield('title', $title ?? $defaultMetaTitle)">
     <meta property="og:description" content="@yield('meta_description', $metaDescription ?? $defaultMetaDesc)">
     <meta property="og:type" content="website">
-    <link rel="canonical" href="{{ url()->current() }}">
+    @php
+        $canonicalHost = request()->getHost();
+        $isLiveDomain = !in_array($canonicalHost, ['localhost', '127.0.0.1']);
+        $canonicalScheme = $isLiveDomain ? 'https://' : (request()->isSecure() ? 'https://' : 'http://');
+        if (request()->is('/')) {
+            $canonicalUrl = $canonicalScheme . $canonicalHost . '/';
+        } else {
+            $canonicalUrl = $canonicalScheme . $canonicalHost . '/' . ltrim(request()->path(), '/');
+        }
+    @endphp
+    <link rel="canonical" href="{{ $canonicalUrl }}">
+    <meta property="og:url" content="{{ $canonicalUrl }}">
 
     {{-- Favicons --}}
     @if($customFavicon)

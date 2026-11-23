@@ -259,6 +259,9 @@ Route::get('/google0212a8a33be736b6.html', function () {
     return response('google-site-verification: google0212a8a33be736b6.html', 200, ['Content-Type' => 'text/html']);
 });
 
+// Dynamic XML Sitemap for Google Search Console
+Route::get('/sitemap.xml', [\App\Http\Controllers\Store\SitemapController::class, 'index'])->name('sitemap.xml');
+
 /*
 |--------------------------------------------------------------------------
 | ADMIN / DASHBOARD ROUTES (Auth Protected)
