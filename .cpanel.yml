@@ -21,5 +21,4 @@ deployment:
     - /bin/rm -f /home/designby/saraissac_core/bootstrap/cache/compiled.php
     - /bin/rm -f /home/designby/saraissac_core/storage/framework/views/*.php
     - php /home/designby/saraissac_core/artisan migrate --force 2>/dev/null || true
-    - php /home/designby/saraissac_core/artisan db:seed --class=WhatsAppCatalogSeeder --force 2>/dev/null || true
-    - php /home/designby/saraissac_core/artisan optimize:clear 2>/dev/null || true
+    - php /home/designby/saraissac_core/database/seeders/sync_catalog.php 2>/dev/null || true
