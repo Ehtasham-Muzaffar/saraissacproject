@@ -405,9 +405,21 @@ Route::get('/cpanel-setup', function (\Illuminate\Http\Request $request) {
         $log[] = 'Category seeding error: ' . $e->getMessage();
     }
 
+    // 4b. Seed WhatsApp Catalog Products (idempotent — adds missing products & images safely)
+    try {
+        $seederFile = database_path('seeders/WhatsAppCatalogSeeder.php');
+        if (file_exists($seederFile)) {
+            require_once $seederFile;
+            (new \Database\Seeders\WhatsAppCatalogSeeder())->run();
+            $log[] = 'WhatsApp Catalog Products: Synced all 10 catalog products & gallery images (Total active products: ' . \App\Models\Product::where('is_active', true)->count() . ').';
+        }
+    } catch (\Throwable $e) {
+        $log[] = 'Catalog seeding error: ' . $e->getMessage();
+    }
+
     // 5. Sync Existing Images into Media Library
     try {
-        \App\Models\SiteMedia::syncExistingPublicImages();
+        \App\Models\SiteMedia::syncExistingPublicImages(true);
         $log[] = 'Media Library: Auto-synced all public images into site_media table.';
     } catch (\Throwable $e) {
         $log[] = 'Media Library sync error: ' . $e->getMessage();

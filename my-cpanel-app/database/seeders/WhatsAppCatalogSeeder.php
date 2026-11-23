@@ -151,11 +151,16 @@ class WhatsAppCatalogSeeder extends Seeder
             $primaryImage = '/images/' . $imageFiles[0];
             $timestamp = $baseTime->copy()->addMinutes($offset);
 
-            $product = Product::updateOrCreate(
-                ['slug' => $item['slug']],
-                [
+            // Idempotent: create if missing, never overwrite manual edits made in Admin later
+            $product = Product::where('slug', $item['slug'])
+                ->orWhere('sku', $item['sku'])
+                ->first();
+
+            if (!$product) {
+                $product = Product::create([
                     'category_id' => $catClothes->id,
                     'name' => $item['name'],
+                    'slug' => $item['slug'],
                     'sku' => $item['sku'],
                     'image_path' => $primaryImage,
                     'description' => $item['description'],
@@ -167,42 +172,59 @@ class WhatsAppCatalogSeeder extends Seeder
                     'is_active' => true,
                     'seo_title' => $item['name'] . ' — Design by Meenu | Sara & Issac',
                     'seo_description' => Str::limit(str_replace("\n", ' ', $item['description']), 155),
-                ]
-            );
+                ]);
 
-            // Preserve clean ordering for latest()
-            $product->timestamps = false;
-            $product->created_at = $timestamp;
-            $product->updated_at = $timestamp;
-            $product->save();
+                $product->timestamps = false;
+                $product->created_at = $timestamp;
+                $product->updated_at = $timestamp;
+                $product->save();
+            } elseif (empty($product->image_path)) {
+                $product->update(['image_path' => $primaryImage]);
+            }
 
-            // Replace/attach Spatie media cleanly so every gallery image is synced
-            $product->clearMediaCollection('images');
+            // Attach Spatie media only if this product does not already have gallery images
+            if ($product->getMedia('images')->isEmpty()) {
+                foreach ($imageFiles as $filename) {
+                    $candidates = [
+                        public_path('images/' . $filename),
+                        base_path('../public_html/images/' . $filename),
+                        storage_path('app/public/' . $filename),
+                        storage_path('app/public/media/' . $filename),
+                    ];
 
-            foreach ($imageFiles as $filename) {
-                $fullPath = public_path('images/' . $filename);
-                if (File::exists($fullPath)) {
-                    $product->addMedia($fullPath)
-                        ->preservingOriginal()
-                        ->usingFileName($filename)
-                        ->toMediaCollection('images');
+                    $fullPath = null;
+                    foreach ($candidates as $cand) {
+                        if (File::exists($cand)) {
+                            $fullPath = $cand;
+                            break;
+                        }
+                    }
 
-                    // Ensure photo is also indexed in Admin SiteMedia library
-                    SiteMedia::firstOrCreate(
-                        ['filename' => $filename],
-                        [
-                            'original_name' => $item['name'],
-                            'alt' => $item['name'],
-                            'url' => '/images/' . $filename,
-                            'disk' => 'public',
-                            'mime_type' => 'image/jpeg',
-                            'size' => File::size($fullPath),
-                            'folder' => 'products',
-                        ]
-                    );
+                    if ($fullPath) {
+                        try {
+                            $product->addMedia($fullPath)
+                                ->preservingOriginal()
+                                ->usingFileName($filename)
+                                ->toMediaCollection('images');
+                        } catch (\Throwable $e) {
+                            // Continue gracefully if media storage is read-only; image_path fallback still works
+                        }
+
+                        SiteMedia::firstOrCreate(
+                            ['filename' => $filename],
+                            [
+                                'original_name' => $item['name'],
+                                'alt' => $item['name'],
+                                'url' => '/images/' . $filename,
+                                'disk' => 'public',
+                                'mime_type' => 'image/jpeg',
+                                'size' => File::size($fullPath),
+                                'folder' => 'products',
+                            ]
+                        );
+                    }
                 }
             }
         }
     }
 }
-
