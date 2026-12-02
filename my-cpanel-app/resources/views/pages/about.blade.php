@@ -23,10 +23,10 @@
             <div class="grid grid-cols-1 lg:grid-cols-12">
                 {{-- Left: Editorial Portrait --}}
                 <div class="lg:col-span-5 relative min-h-[380px] lg:min-h-[560px] bg-[#F3F1ED]">
-                    <img src="/images/hero-banner-new.webp"
+                    <img src="/images/hero-banner-new.webp?v=2"
                          alt="About {{ \App\Models\Setting::get('site_title', 'Sara & Issac') }}"
                          class="absolute inset-0 w-full h-full object-cover object-right"
-                         onerror="this.onerror=null;this.src='/images/hero-banner-new.jpg'">
+                         onerror="this.onerror=null;this.src='/images/hero-banner-new.jpg?v=2'">
                 </div>
 
                 {{-- Right: Narrative --}}

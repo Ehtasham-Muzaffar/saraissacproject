@@ -73,7 +73,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
 
     {{-- Preload Largest Contentful Paint (LCP) Hero Banner --}}
-    <link rel="preload" as="image" href="/images/hero-banner-new.webp" type="image/webp" fetchpriority="high">
+    <link rel="preload" as="image" href="/images/hero-banner-new.webp?v=2" type="image/webp" fetchpriority="high">
 
     {{-- Alpine.js Collapse Plugin + Alpine.js Core --}}
     <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/collapse@3.x.x/dist/cdn.min.js"></script>

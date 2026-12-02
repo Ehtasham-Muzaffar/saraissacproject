@@ -12,9 +12,9 @@
 
     {{-- Background Editorial Photograph (Model framed naturally on the right) --}}
     <div class="absolute inset-0 w-full h-full">
-        <img src="/images/hero-banner-new.webp"
+        <img src="/images/hero-banner-new.webp?v=2"
              alt="Sara & Issac 2026 Collection — Premium Pakistani Clothes & Jewelry"
-             class="w-full h-full object-cover object-[72%_20%] sm:object-[68%_20%] lg:object-center hero-zoom"
+             class="w-full h-full object-cover object-[76%_18%] sm:object-[72%_18%] lg:object-[center_18%] hero-zoom"
              width="1920"
              height="1080"
              loading="eager"
