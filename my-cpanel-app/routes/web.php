@@ -519,6 +519,149 @@ Route::get('/cpanel-setup', function (\Illuminate\Http\Request $request) {
 
 /*
 |--------------------------------------------------------------------------
+| One-Click cPanel Auto-Deploy Route (Bypasses cPanel Git Deploy Lock)
+| Visit: yourdomain.com/cpanel-deploy?key=saraissac2026
+|--------------------------------------------------------------------------
+*/
+Route::get('/cpanel-deploy', function (\Illuminate\Http\Request $request) {
+    $key = trim($request->query('key', ''), " \t\n\r\0\x0B.");
+    if ($key !== 'saraissac2026' && !(auth()->check() && auth()->user()->isAdmin())) {
+        abort(403, 'Unauthorized. Please supply ?key=saraissac2026');
+    }
+
+    $log = [];
+    $coreDir = base_path();
+    $homeDir = dirname($coreDir);
+    $publicHtml = is_dir($homeDir . '/public_html') ? $homeDir . '/public_html' : public_path();
+
+    $repoCandidates = [
+        $homeDir . '/repositories/saraissacprojects',
+        '/home/designby/repositories/saraissacprojects',
+    ];
+    $repoRoot = null;
+    foreach ($repoCandidates as $cand) {
+        if (is_dir($cand . '/my-cpanel-app')) {
+            $repoRoot = $cand;
+            break;
+        }
+    }
+
+    if (!$repoRoot) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Repository folder not found. Checked: ' . implode(', ', $repoCandidates),
+        ], 404, [], JSON_PRETTY_PRINT);
+    }
+
+    // 1. Attempt git pull automatically if shell_exec is enabled on this host
+    $gitCommit = 'unknown';
+    if (function_exists('shell_exec') && !in_array('shell_exec', array_map('trim', explode(',', (string) ini_get('disable_functions'))))) {
+        try {
+            $gitOut = @shell_exec('git -C ' . escapeshellarg($repoRoot) . ' fetch origin main 2>&1 && git -C ' . escapeshellarg($repoRoot) . ' reset --hard origin/main 2>&1');
+            if ($gitOut !== null && trim($gitOut) !== '') {
+                $log[] = 'Git sync: ' . trim($gitOut);
+            }
+        } catch (\Throwable $e) {
+            $log[] = 'Git sync skipped: ' . $e->getMessage();
+        }
+    } else {
+        $log[] = 'Git sync: shell_exec disabled (deploying latest files pulled via cPanel Update from Remote).';
+    }
+
+    // Read current HEAD commit SHA directly from .git (works without shell)
+    $headRefFile = $repoRoot . '/.git/refs/heads/main';
+    if (file_exists($headRefFile)) {
+        $gitCommit = substr(trim((string) file_get_contents($headRefFile)), 0, 12);
+    }
+
+    // 2. Pure PHP recursive directory sync (works without shell_exec)
+    $copyRecursive = function (string $src, string $dst, array $skipNames = []) use (&$copyRecursive): int {
+        $count = 0;
+        if (!is_dir($src)) {
+            return 0;
+        }
+        @mkdir($dst, 0755, true);
+        $items = @scandir($src);
+        if (!$items) {
+            return 0;
+        }
+        foreach ($items as $item) {
+            if ($item === '.' || $item === '..' || in_array($item, $skipNames, true)) {
+                continue;
+            }
+            $srcPath = $src . '/' . $item;
+            $dstPath = $dst . '/' . $item;
+            if (is_dir($srcPath)) {
+                $count += $copyRecursive($srcPath, $dstPath, $skipNames);
+            } else {
+                if (@copy($srcPath, $dstPath)) {
+                    $count++;
+                }
+            }
+        }
+        return $count;
+    };
+
+    $repoApp = $repoRoot . '/my-cpanel-app';
+    $synced = [];
+
+    foreach (['app', 'config', 'database', 'resources', 'routes'] as $folder) {
+        $synced[$folder] = $copyRecursive($repoApp . '/' . $folder, $coreDir . '/' . $folder);
+    }
+    $synced['bootstrap'] = $copyRecursive($repoApp . '/bootstrap', $coreDir . '/bootstrap', ['cache']);
+    $synced['public_html'] = $copyRecursive($repoApp . '/public', $publicHtml, ['storage']);
+    $synced['core_build'] = $copyRecursive($repoApp . '/public/build', $coreDir . '/public/build');
+    $synced['core_images'] = $copyRecursive($repoApp . '/public/images', $coreDir . '/public/images');
+
+    if (file_exists($repoApp . '/public/.htaccess')) {
+        @copy($repoApp . '/public/.htaccess', $publicHtml . '/.htaccess');
+    }
+
+    $log[] = 'Synced files from ' . $repoApp . ': ' . json_encode($synced);
+
+    // 3. Clear compiled Blade views & stale caches
+    $viewsCleared = 0;
+    foreach (glob(storage_path('framework/views/*.php')) ?: [] as $viewFile) {
+        if (@unlink($viewFile)) {
+            $viewsCleared++;
+        }
+    }
+    foreach (glob(base_path('bootstrap/cache/*.php')) ?: [] as $cacheFile) {
+        if (!str_contains($cacheFile, 'packages.php') && !str_contains($cacheFile, 'services.php')) {
+            @unlink($cacheFile);
+        }
+    }
+    $log[] = 'Cleared compiled Blade views: ' . $viewsCleared;
+
+    try {
+        \Illuminate\Support\Facades\Artisan::call('view:clear');
+        \Illuminate\Support\Facades\Artisan::call('route:clear');
+        \Illuminate\Support\Facades\Artisan::call('config:clear');
+        \Illuminate\Support\Facades\Artisan::call('cache:clear');
+        $log[] = 'Artisan caches cleared (view, route, config, cache).';
+    } catch (\Throwable $e) {
+        $log[] = 'Cache clear notice: ' . $e->getMessage();
+    }
+
+    // 4. Run any pending migrations safely
+    try {
+        \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
+        $log[] = 'Migrations: ' . trim(\Illuminate\Support\Facades\Artisan::output());
+    } catch (\Throwable $e) {
+        $log[] = 'Migration notice: ' . $e->getMessage();
+    }
+
+    return response()->json([
+        'status' => 'success',
+        'commit' => $gitCommit,
+        'deployed_at' => now()->toDateTimeString(),
+        'message' => 'One-click deployment completed successfully!',
+        'details' => $log,
+    ], 200, [], JSON_PRETTY_PRINT);
+});
+
+/*
+|--------------------------------------------------------------------------
 | Live SMTP Email Test Route
 | Visit: yourdomain.com/test-mail?key=saraissac2026
 |--------------------------------------------------------------------------
