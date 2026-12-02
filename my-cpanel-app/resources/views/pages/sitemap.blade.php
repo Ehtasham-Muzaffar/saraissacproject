@@ -1,5 +1,6 @@
 @extends('layouts.store')
 @section('title', 'Sitemap — ' . \App\Models\Setting::get('site_title', 'Sara & Issac'))
+@section('meta_description', 'Browse the complete HTML sitemap for ' . \App\Models\Setting::get('site_title', 'Sara & Issac') . ' including collections, client care, and store policy pages.')
 @section('content')
 
 <section class="bg-[#F3F1ED] border-b border-neutral-200/80 py-16 lg:py-24" aria-labelledby="hero-heading">

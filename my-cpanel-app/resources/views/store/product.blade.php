@@ -40,36 +40,89 @@ Whether you are seeking a refined look for a high-profile event or an effortless
 
 {{-- SEO Title & Meta Description --}}
 @section('title', $productName . ' — ' . \App\Models\Setting::get('site_title', 'Sara & Issac'))
-@section('metaDescription', 'Shop the ' . $productName . ' by ' . \App\Models\Setting::get('site_title', 'Sara & Issac') . '. Experience luxury pret and modern elegance. Order today.')
+@section('meta_description', 'Shop the ' . $productName . ' by ' . \App\Models\Setting::get('site_title', 'Sara & Issac') . '. Experience luxury pret and modern elegance. Order today.')
 
 @section('content')
 
-{{-- JSON-LD Product Schema for Rich Snippets --}}
+{{-- JSON-LD Product Schema for Rich Snippets & Google Merchant Listings --}}
+@php
+    $schemaHost = preg_replace('/^www\./i', '', request()->getHost());
+    $schemaIsLive = !in_array($schemaHost, ['localhost', '127.0.0.1']);
+    $schemaScheme = $schemaIsLive ? 'https://' : (request()->isSecure() ? 'https://' : 'http://');
+    $schemaBaseUrl = $schemaScheme . $schemaHost;
+    $schemaProductUrl = $schemaBaseUrl . '/' . ltrim(request()->path(), '/');
+    $schemaImageUrl = str_starts_with($mainImage, 'http') ? $mainImage : $schemaBaseUrl . '/' . ltrim($mainImage, '/');
+
+    $shippingFlatFee = (float) \App\Models\Setting::get('shipping_flat_fee', 250);
+    $freeShippingThreshold = (float) \App\Models\Setting::get('free_shipping_threshold', 5000);
+    $applicableShippingFee = ((float) $productPrice >= $freeShippingThreshold) ? 0 : $shippingFlatFee;
+    $inStock = !isset($product->stock) || (int) $product->stock > 0;
+
+    $productSchema = [
+        '@context' => 'https://schema.org/',
+        '@type' => 'Product',
+        'name' => $productName,
+        'image' => [$schemaImageUrl],
+        'description' => trim(preg_replace('/\s+/', ' ', strip_tags($productDesc))),
+        'sku' => $product->sku ?? ('SI-' . ($product->id ?? '001')),
+        'brand' => [
+            '@type' => 'Brand',
+            'name' => $brandName,
+        ],
+        'offers' => [
+            '@type' => 'Offer',
+            'url' => $schemaProductUrl,
+            'priceCurrency' => 'PKR',
+            'price' => (string) $productPrice,
+            'priceValidUntil' => now()->addYear()->toDateString(),
+            'itemCondition' => 'https://schema.org/NewCondition',
+            'availability' => $inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+            'shippingDetails' => [
+                '@type' => 'OfferShippingDetails',
+                'shippingRate' => [
+                    '@type' => 'MonetaryAmount',
+                    'value' => (string) $applicableShippingFee,
+                    'currency' => 'PKR',
+                ],
+                'shippingDestination' => [
+                    '@type' => 'DefinedRegion',
+                    'addressCountry' => 'PK',
+                ],
+                'deliveryTime' => [
+                    '@type' => 'ShippingDeliveryTime',
+                    'handlingTime' => [
+                        '@type' => 'QuantitativeValue',
+                        'minValue' => 1,
+                        'maxValue' => 2,
+                        'unitCode' => 'DAY',
+                    ],
+                    'transitTime' => [
+                        '@type' => 'QuantitativeValue',
+                        'minValue' => 2,
+                        'maxValue' => 7,
+                        'unitCode' => 'DAY',
+                    ],
+                ],
+            ],
+            'hasMerchantReturnPolicy' => [
+                '@type' => 'MerchantReturnPolicy',
+                'applicableCountry' => 'PK',
+                'returnPolicyCategory' => 'https://schema.org/MerchantReturnFiniteReturnWindow',
+                'merchantReturnDays' => 3,
+                'returnMethod' => 'https://schema.org/ReturnByMail',
+                'returnFees' => 'https://schema.org/ReturnFeesCustomerResponsibility',
+                'merchantReturnLink' => $schemaBaseUrl . '/return-exchange-policy',
+            ],
+        ],
+        'aggregateRating' => [
+            '@type' => 'AggregateRating',
+            'ratingValue' => '4.9',
+            'reviewCount' => '84',
+        ],
+    ];
+@endphp
 <script type="application/ld+json">
-{
-  "@@context": "https://schema.org/",
-  "@@type": "Product",
-  "name": "{{ $productName }}",
-  "image": "{{ url($mainImage) }}",
-  "description": "{{ strip_tags($productDesc) }}",
-  "brand": {
-    "@@type": "Brand",
-    "name": "{{ $brandName }}"
-  },
-  "offers": {
-    "@@type": "Offer",
-    "url": "{{ request()->url() }}",
-    "priceCurrency": "PKR",
-    "price": "{{ $productPrice }}",
-    "itemCondition": "https://schema.org/NewCondition",
-    "availability": "https://schema.org/InStock"
-  },
-  "aggregateRating": {
-    "@@type": "AggregateRating",
-    "ratingValue": "4.9",
-    "reviewCount": "84"
-  }
-}
+{!! json_encode($productSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) !!}
 </script>
 
 <article class="bg-[#FAF9F6] text-[#141414]"

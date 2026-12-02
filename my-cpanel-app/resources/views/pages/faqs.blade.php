@@ -1,5 +1,6 @@
 @extends('layouts.store')
 @section('title', 'Frequently Asked Questions — ' . \App\Models\Setting::get('site_title', 'Sara & Issac'))
+@section('meta_description', 'Find answers to frequently asked questions about ordering, Cash on Delivery, nationwide Pakistan delivery, sizing, and exchanges at ' . \App\Models\Setting::get('site_title', 'Sara & Issac') . '.')
 @section('content')
 
 <section class="bg-[#F3F1ED] border-b border-neutral-200/80 py-16 lg:py-24" aria-labelledby="hero-heading">

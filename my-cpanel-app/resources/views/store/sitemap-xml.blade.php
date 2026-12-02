@@ -8,14 +8,6 @@
         <priority>{{ $item['priority'] }}</priority>
     </url>
 @endforeach
-@foreach($categories as $category)
-    <url>
-        <loc>{{ $baseUrl }}/shop?category={{ $category->slug }}</loc>
-        <lastmod>{{ $category->updated_at ? $category->updated_at->toDateString() : now()->toDateString() }}</lastmod>
-        <changefreq>weekly</changefreq>
-        <priority>0.8</priority>
-    </url>
-@endforeach
 @foreach($products as $product)
     <url>
         <loc>{{ $baseUrl }}/shop/{{ $product->slug }}</loc>

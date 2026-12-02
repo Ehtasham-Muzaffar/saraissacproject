@@ -1,5 +1,6 @@
 @extends('layouts.store')
 @section('title', 'Shipping Information — ' . \App\Models\Setting::get('site_title', 'Sara & Issac'))
+@section('meta_description', 'Nationwide shipping details, delivery timeframes for Lahore and across Pakistan, Cash on Delivery (COD), and complimentary delivery thresholds at ' . \App\Models\Setting::get('site_title', 'Sara & Issac') . '.')
 @section('content')
 
 <section class="bg-[#F3F1ED] border-b border-neutral-200/80 py-16 lg:py-24" aria-labelledby="hero-heading">

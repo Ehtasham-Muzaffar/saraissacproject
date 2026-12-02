@@ -1,5 +1,6 @@
 @extends('layouts.store')
 @section('title', 'Contact Us — ' . \App\Models\Setting::get('site_title', 'Sara & Issac'))
+@section('meta_description', 'Get in touch with ' . \App\Models\Setting::get('site_title', 'Sara & Issac') . ' customer care for order inquiries, sizing assistance, exchanges, and bespoke styling support.')
 @section('content')
 
 <section class="bg-[#F3F1ED] border-b border-neutral-200/80 py-16 lg:py-24" aria-labelledby="hero-heading">

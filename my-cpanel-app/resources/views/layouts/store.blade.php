@@ -32,7 +32,7 @@
     <meta property="og:description" content="@yield('meta_description', $metaDescription ?? $defaultMetaDesc)">
     <meta property="og:type" content="website">
     @php
-        $canonicalHost = request()->getHost();
+        $canonicalHost = preg_replace('/^www\./i', '', request()->getHost());
         $isLiveDomain = !in_array($canonicalHost, ['localhost', '127.0.0.1']);
         $canonicalScheme = $isLiveDomain ? 'https://' : (request()->isSecure() ? 'https://' : 'http://');
         if (request()->is('/')) {

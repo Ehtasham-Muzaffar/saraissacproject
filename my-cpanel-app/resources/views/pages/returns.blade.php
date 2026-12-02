@@ -1,6 +1,24 @@
 @extends('layouts.store')
 @section('title', 'Return & Exchange Policy — ' . \App\Models\Setting::get('site_title', 'Sara & Issac'))
+@section('meta_description', 'Read the official Return, Exchange & Refund Policy for ' . \App\Models\Setting::get('site_title', 'Sara & Issac') . '. Learn about our 3-day exchange window, damaged item coverage, COD refunds, and return eligibility across Pakistan.')
 @section('content')
+
+@php
+    $returnsHost = preg_replace('/^www\./i', '', request()->getHost());
+    $returnsIsLive = !in_array($returnsHost, ['localhost', '127.0.0.1']);
+    $returnsScheme = $returnsIsLive ? 'https://' : (request()->isSecure() ? 'https://' : 'http://');
+    $returnsUrl = $returnsScheme . $returnsHost . '/return-exchange-policy';
+    $returnsPageSchema = [
+        '@context' => 'https://schema.org',
+        '@type' => 'WebPage',
+        'name' => 'Return & Exchange Policy — ' . \App\Models\Setting::get('site_title', 'Sara & Issac'),
+        'url' => $returnsUrl,
+        'description' => 'Official 3-day return, exchange, and refund policy for orders placed with ' . \App\Models\Setting::get('site_title', 'Sara & Issac') . ' in Pakistan.',
+    ];
+@endphp
+<script type="application/ld+json">
+{!! json_encode($returnsPageSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) !!}
+</script>
 
 <section class="bg-[#F3F1ED] border-b border-neutral-200/80 py-16 lg:py-24" aria-labelledby="hero-heading">
     <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-12 text-center scroll-reveal">

@@ -14,11 +14,10 @@ class SitemapController extends Controller
      */
     public function index(): Response
     {
-        $host = request()->getHost();
-        $scheme = request()->getScheme() ?: 'https';
+        $host = preg_replace('/^www\./i', '', (string) request()->getHost());
 
         if ($host && !in_array($host, ['localhost', '127.0.0.1'])) {
-            $baseUrl = $scheme . '://' . $host;
+            $baseUrl = 'https://' . $host;
         } else {
             $configUrl = rtrim(config('app.url', 'https://designbymeenu.com'), '/');
             $baseUrl = ($configUrl === 'http://localhost' || empty($configUrl))
