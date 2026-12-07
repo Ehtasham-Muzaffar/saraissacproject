@@ -617,6 +617,14 @@ Route::get('/cpanel-deploy', function (\Illuminate\Http\Request $request) {
         @copy($repoApp . '/public/.htaccess', $publicHtml . '/.htaccess');
     }
 
+    // Remove stale static sitemap.xml so Laravel's dynamic /sitemap.xml route always serves live products
+    foreach ([$publicHtml . '/sitemap.xml', $coreDir . '/public/sitemap.xml'] as $staleSitemap) {
+        if (file_exists($staleSitemap)) {
+            @unlink($staleSitemap);
+            $log[] = 'Removed stale static sitemap: ' . $staleSitemap;
+        }
+    }
+
     $log[] = 'Synced files from ' . $repoApp . ': ' . json_encode($synced);
 
     // 3. Clear compiled Blade views & stale caches

@@ -16,6 +16,8 @@ deployment:
     - /bin/cp -rf my-cpanel-app/public/images /home/designby/saraissac_core/public/
     - /bin/cp -rf my-cpanel-app/storage/app/public/* /home/designby/saraissac_core/storage/app/public/ 2>/dev/null || true
     - /bin/cp -rf my-cpanel-app/storage/app/public/* /home/designby/public_html/storage/ 2>/dev/null || true
+    - /bin/rm -f /home/designby/public_html/sitemap.xml
+    - /bin/rm -f /home/designby/saraissac_core/public/sitemap.xml
     - /bin/rm -f /home/designby/saraissac_core/bootstrap/cache/routes*.php
     - /bin/rm -f /home/designby/saraissac_core/bootstrap/cache/config*.php
     - /bin/rm -f /home/designby/saraissac_core/bootstrap/cache/compiled.php
