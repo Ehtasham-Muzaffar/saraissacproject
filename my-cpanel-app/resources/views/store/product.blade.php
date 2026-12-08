@@ -74,6 +74,7 @@ Whether you are seeking a refined look for a high-profile event or an effortless
             'url' => $schemaProductUrl,
             'priceCurrency' => 'PKR',
             'price' => (string) $productPrice,
+            'validFrom' => ($product->created_at ?? now())->toDateString(),
             'priceValidUntil' => now()->addYear()->toDateString(),
             'itemCondition' => 'https://schema.org/NewCondition',
             'availability' => $inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
